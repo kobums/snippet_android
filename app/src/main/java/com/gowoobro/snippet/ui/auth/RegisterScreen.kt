@@ -35,6 +35,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -50,6 +53,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gowoobro.snippet.core.di.appContainer
+
+/** 이메일 인증코드 자릿수 */
+private const val EMAIL_CODE_LENGTH = 6
 
 /**
  * 회원가입 화면 (01-screens.md §1.3).
@@ -73,6 +79,11 @@ fun RegisterScreen(
     var attempted by rememberSaveable { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
+
+    // 인증코드를 다 입력하면 다음 입력창으로 포커스를 넘긴다
+    val focusManager = LocalFocusManager.current
+    val nameFocusRequester = remember { FocusRequester() }
+    val passwordFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(uiState.errorMessage) {
         uiState.errorMessage?.let {
@@ -143,7 +154,19 @@ fun RegisterScreen(
             if (uiState.codeSent) {
                 OutlinedTextField(
                     value = code,
-                    onValueChange = { code = it },
+                    onValueChange = { new ->
+                        val completed = new.length == EMAIL_CODE_LENGTH && code.length < EMAIL_CODE_LENGTH
+                        code = new
+                        // 6자리를 다 입력하면 비밀번호 입력창으로 넘긴다.
+                        // iOS와 달리 이름 입력창이 인증코드 아래에 있어, 이름이 비어 있으면 건너뛰지 않고 이름으로 간다.
+                        if (completed) {
+                            when {
+                                name.isBlank() -> nameFocusRequester.requestFocus()
+                                password.isEmpty() -> passwordFocusRequester.requestFocus()
+                                else -> focusManager.clearFocus()
+                            }
+                        }
+                    },
                     label = { Text("인증코드") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
@@ -160,7 +183,7 @@ fun RegisterScreen(
                 label = { Text("이름") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(nameFocusRequester),
             )
 
             OutlinedTextField(
@@ -175,7 +198,7 @@ fun RegisterScreen(
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Next,
                 ),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(passwordFocusRequester),
             )
 
             OutlinedTextField(

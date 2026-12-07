@@ -2,7 +2,10 @@ package com.gowoobro.snippet.ui
 
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -108,7 +111,12 @@ fun SnippetApp() {
 @Composable
 private fun AuthFlow() {
     val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = "login") {
+    // 키보드가 올라오면 내용을 그만큼 줄여, 아래쪽 입력창과 가입 버튼이 가려지지 않게 한다.
+    NavHost(
+        navController = navController,
+        startDestination = "login",
+        modifier = Modifier.imePadding(),
+    ) {
         composable("login") {
             LoginScreen(onNavigateToRegister = { navController.navigate("register") })
         }
@@ -203,6 +211,12 @@ private fun MainShell() {
         NavHost(
             navController = navController,
             startDestination = SnippetTab.Snippet.route,
+            // 엣지-투-엣지에서는 adjustResize가 화면을 줄여 주지 않아, 키보드가 아래쪽 입력창을 그대로 가린다.
+            // 키보드 높이만큼 내용을 줄여 포커스된 입력창이 키보드 위로 올라오게 한다.
+            // 탭바 높이는 각 라우트가 innerPadding으로 이미 비워 두므로 그만큼은 빼고 계산한다.
+            modifier = Modifier
+                .consumeWindowInsets(PaddingValues(bottom = innerPadding.calculateBottomPadding()))
+                .imePadding(),
         ) {
             SnippetTab.entries.forEach { tab ->
                 composable(tab.route) { tabEntry ->

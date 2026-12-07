@@ -118,6 +118,10 @@ private fun AuthFlow() {
     }
 }
 
+/** 독서 타이머 화면 경로 패턴. totalPage는 책의 전체 페이지(모르면 0). */
+private const val READING_TIMER_ROUTE =
+    "readingTimer/{userBookId}/{bookTitle}/{startPage}?recover={recover}&totalPage={totalPage}"
+
 /** 5탭 메인 셸 (로그인 상태) */
 @Composable
 private fun MainShell() {
@@ -439,7 +443,7 @@ private fun MainShell() {
                 }
             }
             composable(
-                route = "readingTimer/{userBookId}/{bookTitle}/{startPage}?recover={recover}&totalPage={totalPage}",
+                route = READING_TIMER_ROUTE,
                 arguments = listOf(
                     navArgument("recover") { defaultValue = "false" },
                     // 책의 전체 페이지 — 복구 경로는 값을 모르므로 0 (스냅샷에 저장된 값을 쓴다)
@@ -461,10 +465,8 @@ private fun MainShell() {
                         totalPage = totalPage,
                         onFinish = {
                             navController.navigate("sessionComplete") {
-                                popUpTo(
-                                    "readingTimer/$userBookId/${Uri.encode(bookTitle)}/$startPage" +
-                                        "?recover=$recover&totalPage=$totalPage",
-                                ) {
+                                // 값을 채운 경로 대신 경로 패턴으로 지운다 — 제목 인코딩이나 인자 순서에 기대지 않는다.
+                                popUpTo(READING_TIMER_ROUTE) {
                                     inclusive = true
                                 }
                             }

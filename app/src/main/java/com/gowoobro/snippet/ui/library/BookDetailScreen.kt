@@ -435,8 +435,9 @@ private fun BookInfoTab(
             }
         }
 
-        // 진행률 카드 (위시 아닐 때)
-        if (book.type != BookType.WISH && book.totalPage > 0) {
+        // 진행률 카드 (위시 아닐 때). 전체 페이지를 모르는 책(0)도 읽은 페이지는 고칠 수 있게
+        // 카드는 보여 주고, 퍼센트와 막대만 숨긴다 (iOS와 같음).
+        if (book.type != BookType.WISH) {
             item {
                 Card(
                     shape = RoundedCornerShape(12.dp),
@@ -448,16 +449,20 @@ private fun BookInfoTab(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text("진행률", style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                "${(book.progress * 100).toInt()}%",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
+                            if (book.totalPage > 0) {
+                                Text(
+                                    "${(book.progress * 100).toInt()}%",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                        if (book.totalPage > 0) {
+                            LinearProgressIndicator(
+                                progress = { book.progress },
+                                modifier = Modifier.fillMaxWidth().height(8.dp),
                             )
                         }
-                        LinearProgressIndicator(
-                            progress = { book.progress },
-                            modifier = Modifier.fillMaxWidth().height(8.dp),
-                        )
                         ReadPageEditor(
                             book = book,
                             isSaving = isSavingProgress,

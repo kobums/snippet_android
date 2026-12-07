@@ -1,5 +1,6 @@
 package com.gowoobro.snippet.ui.reading
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,6 +85,22 @@ fun SessionCompleteScreen(
     val scope = rememberCoroutineScope()
     var isSaving by remember { mutableStateOf(false) }
     var showCancelDialog by remember { mutableStateOf(false) }
+    // 사용자가 완료·취소로 화면을 떠나는 중인지. 떠나면서 상태를 Idle로 돌리므로,
+    // 아래의 "세션 없음 → 화면 닫기"가 한 번 더 닫지 않게 구분한다.
+    var leaving by remember { mutableStateOf(false) }
+
+    // 시스템 뒤로 가기가 화면만 닫으면 세션이 Completing으로 남아, 다음에 타이머를 열자마자
+    // 이 화면으로 다시 튕긴다. 닫기 버튼과 같은 경로를 타게 한다.
+    BackHandler(enabled = !leaving) {
+        when (timerState) {
+            is TimerState.Done -> {
+                leaving = true
+                vm.reset()
+                onDone()
+            }
+            else -> if (!isSaving) showCancelDialog = true
+        }
+    }
 
     // 취소 확인 다이얼로그
     if (showCancelDialog) {
@@ -95,7 +112,10 @@ fun SessionCompleteScreen(
                 TextButton(
                     onClick = {
                         showCancelDialog = false
-                        vm.reset()
+                        leaving = true
+                        // 상태만 Idle로 돌리면 복구용 스냅샷이 남아, 다음 실행 때
+                        // "이전 독서 세션이 있습니다"가 다시 뜬다. 스냅샷까지 지운다.
+                        vm.abandonSession(context)
                         onDone()
                     },
                 ) { Text("취소", color = MaterialTheme.colorScheme.error) }
@@ -146,15 +166,21 @@ fun SessionCompleteScreen(
                     DonePhase(
                         state = s,
                         onDone = {
+                            leaving = true
                             vm.reset()
                             onDone()
                         },
                     )
                 }
                 else -> {
-                    // 상태 불일치 방어 (이미 Idle 등)
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                    // 보여 줄 세션이 없다 (프로세스가 죽었다 이 화면으로 복원된 경우 등).
+                    // 스피너만 띄워 두면 빠져나갈 버튼이 없으므로 화면을 닫는다.
+                    // 남아 있는 스냅샷은 메인 화면의 "이어 읽기" 안내가 다시 살린다.
+                    LaunchedEffect(Unit) {
+                        if (!leaving) {
+                            leaving = true
+                            onDone()
+                        }
                     }
                 }
             }

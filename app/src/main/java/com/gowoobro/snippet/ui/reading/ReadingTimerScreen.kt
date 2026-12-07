@@ -3,6 +3,7 @@ package com.gowoobro.snippet.ui.reading
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -55,6 +56,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gowoobro.snippet.core.di.appContainer
+import com.gowoobro.snippet.reading.ReadingTimerController
 import com.gowoobro.snippet.reading.TimerState
 import kotlinx.coroutines.delay
 
@@ -87,9 +89,20 @@ fun ReadingTimerScreen(
         ActivityResultContracts.RequestPermission(),
     ) { /* 거부되어도 타이머는 동작 */ }
 
-    // 카운트다운 상태 (3→2→1→0=완료). 복구 모드는 카운트다운 생략.
-    var countdown by remember { mutableIntStateOf(if (recover) 0 else 3) }
-    var countdownDone by remember { mutableStateOf(recover) }
+    // 화면이 다시 만들어진 경우(회전·다크 모드 전환 등 액티비티 재생성) 이 책의 세션이 이미 돌고 있다.
+    // 이때 다시 카운트다운하고 start()를 부르면 경과 시간이 0으로 돌아가므로 그대로 이어 간다.
+    val sessionAlreadyActive = remember {
+        when (val s = ReadingTimerController.state.value) {
+            is TimerState.Running -> s.userBookId == userBookId
+            is TimerState.Paused -> s.userBookId == userBookId
+            else -> false
+        }
+    }
+    val skipCountdown = recover || sessionAlreadyActive
+
+    // 카운트다운 상태 (3→2→1→0=완료). 복구 모드와 진행 중인 세션은 카운트다운 생략.
+    var countdown by remember { mutableIntStateOf(if (skipCountdown) 0 else 3) }
+    var countdownDone by remember { mutableStateOf(skipCountdown) }
 
     // 포기 확인 다이얼로그
     var showAbandonDialog by remember { mutableStateOf(false) }
@@ -105,6 +118,7 @@ fun ReadingTimerScreen(
                 notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
+        if (sessionAlreadyActive) return@LaunchedEffect
         if (recover) {
             // 진행 중이던 세션을 그대로 재개 (서비스가 스토어 스냅샷에서 복원)
             vm.recoverSession(context)
@@ -126,6 +140,10 @@ fun ReadingTimerScreen(
             onFinish()
         }
     }
+
+    // 시스템 뒤로 가기가 화면만 닫으면 타이머와 알림은 계속 도는데 돌아올 화면이 없어진다.
+    // 포기 버튼과 같은 확인 다이얼로그를 띄운다.
+    BackHandler { showAbandonDialog = true }
 
     // 포기 확인 다이얼로그
     if (showAbandonDialog) {

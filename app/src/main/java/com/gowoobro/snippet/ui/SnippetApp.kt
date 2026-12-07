@@ -481,7 +481,11 @@ private fun MainShell() {
                 Box(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
                     SessionCompleteScreen(
                         onDone = {
-                            navController.popBackStack("bookDetail", inclusive = false)
+                            // 보통은 책 상세에서 시작했으므로 거기로 돌아간다.
+                            // "이어 읽기"로 복구한 세션은 백스택에 책 상세가 없다 — 그때는 이 화면만 닫는다.
+                            if (!navController.popBackStack("bookDetail", inclusive = false)) {
+                                navController.popBackStack()
+                            }
                         },
                     )
                 }

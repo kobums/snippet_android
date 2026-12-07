@@ -42,6 +42,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -93,6 +94,15 @@ fun AddRecordScreen(
     // 책은 id만 저장하고 목록에서 다시 찾는다 (책 목록은 화면 진입 후 비동기로 채워진다)
     var selectedBookId by rememberSaveable { mutableStateOf(books.firstOrNull()?.id) }
     val selectedBook = books.firstOrNull { it.id == selectedBookId }
+    // 책 목록은 화면이 뜬 뒤에 채워진다. 처음엔 비어 있어 위의 초기값이 null로 굳고,
+    // 책 상세에서 들어온 경우(책 1권, 드롭다운 없음)에는 책을 고를 방법이 없어 저장할 수 없었다.
+    // 책이 한 권뿐이면 목록이 왔을 때 그 책을 고른다. 여러 권이면(기록 탭에서 들어온 경우)
+    // 엉뚱한 책에 저장되지 않게 지금처럼 직접 고르게 둔다.
+    LaunchedEffect(books) {
+        if (books.size == 1 && selectedBookId != books.first().id) {
+            selectedBookId = books.first().id
+        }
+    }
     var text by rememberSaveable { mutableStateOf(initialText) }
     var tag by rememberSaveable { mutableStateOf("") }
     var pageStr by rememberSaveable { mutableStateOf("") }

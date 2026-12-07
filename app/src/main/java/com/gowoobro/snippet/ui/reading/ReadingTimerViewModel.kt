@@ -85,14 +85,17 @@ class ReadingTimerViewModel(
                 is AppResult.Success -> {
                     // 저장 성공 → 복구용 스냅샷 제거
                     container.activeSessionStore.clear()
-                    ReadingTimerController.updateState(
-                        TimerState.Done(
-                            bookTitle = s.bookTitle,
-                            elapsedSeconds = s.elapsedSeconds,
-                            startPage = s.startPage,
-                            endPage = endPage,
-                        ),
-                    )
+                    // 응답을 기다리는 사이 세션이 취소됐다면(상태가 바뀜) 완료 상태로 되살리지 않는다
+                    if (ReadingTimerController.state.value == s) {
+                        ReadingTimerController.updateState(
+                            TimerState.Done(
+                                bookTitle = s.bookTitle,
+                                elapsedSeconds = s.elapsedSeconds,
+                                startPage = s.startPage,
+                                endPage = endPage,
+                            ),
+                        )
+                    }
                     onSuccess()
                 }
                 is AppResult.Failure -> onError(result.error.message)

@@ -296,6 +296,9 @@ private fun CompletingPhase(
                 when {
                     page == null || page < 0 -> endPageError = "올바른 페이지를 입력해주세요"
                     page < state.startPage -> endPageError = "시작 페이지(${state.startPage}p)보다 커야 합니다"
+                    // 전체 페이지를 모를 때(0)는 상한을 검사하지 않는다
+                    state.totalPage > 0 && page > state.totalPage ->
+                        endPageError = "종료 페이지는 전체 페이지(${state.totalPage}p) 이하여야 합니다."
                     else -> onSave(page)
                 }
             },

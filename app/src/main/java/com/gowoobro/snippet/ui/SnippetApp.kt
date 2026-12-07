@@ -384,8 +384,11 @@ private fun MainShell() {
                             userBook = book,
                             onBack = { navController.popBackStack() },
                             onBookDeleted = { navController.popBackStack() },
-                            onNavigateToTimer = { userBookId, bookTitle, startPage ->
-                                navController.navigate("readingTimer/$userBookId/$bookTitle/$startPage")
+                            onNavigateToTimer = { userBookId, bookTitle, startPage, totalPage ->
+                                // 제목의 '?', '/' 가 경로·쿼리로 해석되지 않게 인코딩한다 (복구 경로와 같은 방식)
+                                navController.navigate(
+                                    "readingTimer/$userBookId/${Uri.encode(bookTitle)}/$startPage?totalPage=$totalPage",
+                                )
                             },
                             onNavigateToAddRecord = { type, bookId ->
                                 navController.navigate("addRecord/${type.name}?bookId=$bookId")
@@ -436,15 +439,18 @@ private fun MainShell() {
                 }
             }
             composable(
-                route = "readingTimer/{userBookId}/{bookTitle}/{startPage}?recover={recover}",
+                route = "readingTimer/{userBookId}/{bookTitle}/{startPage}?recover={recover}&totalPage={totalPage}",
                 arguments = listOf(
                     navArgument("recover") { defaultValue = "false" },
+                    // 책의 전체 페이지 — 복구 경로는 값을 모르므로 0 (스냅샷에 저장된 값을 쓴다)
+                    navArgument("totalPage") { defaultValue = "0" },
                 ),
             ) { backStackEntry ->
                 val userBookId = backStackEntry.arguments?.getString("userBookId")?.toLongOrNull() ?: 0L
                 val bookTitle = backStackEntry.arguments?.getString("bookTitle") ?: ""
                 val startPage = backStackEntry.arguments?.getString("startPage")?.toIntOrNull() ?: 0
                 val recover = backStackEntry.arguments?.getString("recover") == "true"
+                val totalPage = backStackEntry.arguments?.getString("totalPage")?.toIntOrNull() ?: 0
                 // 타이머 화면은 자체 TopAppBar가 없어 전체 innerPadding 유지
                 Box(Modifier.fillMaxSize().padding(innerPadding)) {
                     ReadingTimerScreen(
@@ -452,9 +458,13 @@ private fun MainShell() {
                         bookTitle = bookTitle,
                         startPage = startPage,
                         recover = recover,
+                        totalPage = totalPage,
                         onFinish = {
                             navController.navigate("sessionComplete") {
-                                popUpTo("readingTimer/$userBookId/$bookTitle/$startPage?recover=$recover") {
+                                popUpTo(
+                                    "readingTimer/$userBookId/${Uri.encode(bookTitle)}/$startPage" +
+                                        "?recover=$recover&totalPage=$totalPage",
+                                ) {
                                     inclusive = true
                                 }
                             }

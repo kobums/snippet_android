@@ -98,7 +98,7 @@ fun BookDetailScreen(
     userBook: UserBookDto,
     onBack: () -> Unit = {},
     onBookDeleted: () -> Unit = {},
-    onNavigateToTimer: (userBookId: Long, bookTitle: String, startPage: Int) -> Unit = { _, _, _ -> },
+    onNavigateToTimer: (userBookId: Long, bookTitle: String, startPage: Int, totalPage: Int) -> Unit = { _, _, _, _ -> },
     onNavigateToAddRecord: (type: RecordType, bookId: Long) -> Unit = { _, _ -> },
     // 기록 추가 화면에서 돌아왔을 때 책별 기록 새로고침 트리거
     refreshSignal: Int = 0,
@@ -278,7 +278,7 @@ fun BookDetailScreen(
                     onExtendReturn = { vm.extendReturnDate(book.id, book.returnDate) },
                     onRatingClick = { showRatingSheet = true },
                     onStartReading = {
-                        onNavigateToTimer(book.id, book.title, book.readPage)
+                        onNavigateToTimer(book.id, book.title, book.readPage, book.totalPage)
                     },
                     isSavingProgress = state.isSavingProgress,
                     onReadPageCommit = { page, onFailure ->

@@ -28,6 +28,8 @@ class ActiveSessionStore(
         /** 이전 구간 누적 경과(초) */
         val baseElapsed: Long,
         val paused: Boolean,
+        /** 책의 전체 페이지 (완료 화면의 종료 페이지 상한 검사용). 모르면 0 */
+        val totalPage: Int = 0,
     )
 
     suspend fun save(snapshot: Snapshot) {
@@ -38,6 +40,7 @@ class ActiveSessionStore(
             prefs[KEY_START_EPOCH] = snapshot.startEpoch
             prefs[KEY_BASE_ELAPSED] = snapshot.baseElapsed
             prefs[KEY_PAUSED] = snapshot.paused
+            prefs[KEY_TOTAL_PAGE] = snapshot.totalPage
         }
     }
 
@@ -49,6 +52,7 @@ class ActiveSessionStore(
             prefs.remove(KEY_START_EPOCH)
             prefs.remove(KEY_BASE_ELAPSED)
             prefs.remove(KEY_PAUSED)
+            prefs.remove(KEY_TOTAL_PAGE)
         }
     }
 
@@ -63,6 +67,8 @@ class ActiveSessionStore(
             startEpoch = prefs[KEY_START_EPOCH] ?: 0L,
             baseElapsed = prefs[KEY_BASE_ELAPSED] ?: 0L,
             paused = prefs[KEY_PAUSED] ?: false,
+            // 이 키가 없던 버전에서 저장된 스냅샷은 0(모름)으로 읽는다
+            totalPage = prefs[KEY_TOTAL_PAGE] ?: 0,
         )
     }
 
@@ -73,5 +79,6 @@ class ActiveSessionStore(
         private val KEY_START_EPOCH = longPreferencesKey("rs_start_epoch")
         private val KEY_BASE_ELAPSED = longPreferencesKey("rs_base_elapsed")
         private val KEY_PAUSED = booleanPreferencesKey("rs_paused")
+        private val KEY_TOTAL_PAGE = intPreferencesKey("rs_total_page")
     }
 }

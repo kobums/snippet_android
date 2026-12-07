@@ -662,14 +662,20 @@ private fun GoalEditDialog(
     onSave: (Int) -> Unit,
 ) {
     var text by remember { mutableStateOf(if (current > 0) current.toString() else "") }
+    var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("독서 목표 설정") },
         text = {
             OutlinedTextField(
                 value = text,
-                onValueChange = { text = it.filter { c -> c.isDigit() } },
+                onValueChange = {
+                    text = it.filter { c -> c.isDigit() }
+                    error = null
+                },
                 label = { Text("목표 권수") },
+                isError = error != null,
+                supportingText = error?.let { { Text(it) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
             )
@@ -677,8 +683,9 @@ private fun GoalEditDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val v = text.toIntOrNull() ?: return@TextButton
-                    if (v > 0) onSave(v)
+                    // 빈 값·0(및 Int 범위를 넘는 수)은 저장하지 않고 입력창에 이유를 보여 준다
+                    val v = text.toIntOrNull()
+                    if (v != null && v > 0) onSave(v) else error = "1 이상의 숫자를 입력해 주세요."
                 },
             ) { Text("저장") }
         },

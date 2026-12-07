@@ -32,8 +32,8 @@ class ReadingTimerViewModel(
 
     // ─── 타이머 제어 ─────────────────────────────────────────────
 
-    fun startSession(context: Context, userBookId: Long, bookTitle: String, startPage: Int) {
-        ReadingTimerController.start(context, userBookId, bookTitle, startPage)
+    fun startSession(context: Context, userBookId: Long, bookTitle: String, startPage: Int, totalPage: Int = 0) {
+        ReadingTimerController.start(context, userBookId, bookTitle, startPage, totalPage)
     }
 
     /** 프로세스 종료 후 영속된 세션 복구 — 컨트롤러가 스토어에서 스냅샷을 읽어 재개한다. */

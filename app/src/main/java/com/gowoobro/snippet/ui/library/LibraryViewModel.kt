@@ -57,6 +57,8 @@ data class LibraryUiState(
     // 예전엔 상세 화면이 allBooks(첫 페이지 20권)에서 책을 찾고 없으면 진입 시 스냅샷을 써서,
     // 20권 밖의 책은 상태를 바꿔도 화면에 반영되지 않았다.
     val detailBook: UserBookDto? = null,
+    // 책 상세 - 읽은 페이지 저장 중 (저장 버튼 잠금 + 진행 표시)
+    val isSavingProgress: Boolean = false,
     // 스낵바 메시지
     val snackbarMessage: String? = null,
 )
@@ -278,14 +280,51 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun updateBookProgress(id: Long, readPage: Int) {
+    /**
+     * 읽은 페이지 직접 수정 (책 상세 진행률 카드 — iOS BookDetailView.commitReadPage와 같은 규칙).
+     *
+     * 전체 페이지에 도달했고 아직 완독 상태가 아니면 완독으로 바꾸고, 완료일이 비어 있으면 오늘로 채운다.
+     * 입력값 범위 검사는 화면에서 끝낸 뒤 호출한다.
+     *
+     * @param onSuccess 인자는 이번 저장으로 완독 전환됐는지 여부 — 화면이 별점 시트를 띄울 때 쓴다
+     * @param onFailure 저장 실패 — 화면이 입력값을 원래대로 되돌린다 (오류 문구는 스낵바로 알린다)
+     */
+    fun updateBookProgress(
+        book: UserBookDto,
+        readPage: Int,
+        onSuccess: (completed: Boolean) -> Unit = {},
+        onFailure: () -> Unit = {},
+    ) {
+        // 저장 중 연타 방지 — 코루틴이 시작되기 전에 잠가야 두 번째 탭이 막힌다
+        if (_uiState.value.isSavingProgress) return
+        _uiState.update { it.copy(isSavingProgress = true) }
+
+        val isCompleting = book.totalPage > 0 &&
+            readPage == book.totalPage &&
+            book.status != BookStatus.COMPLETED
+        val request = UserBookUpdateRequest(
+            readPage = readPage,
+            status = if (isCompleting) BookStatus.COMPLETED else null,
+            endDate = if (isCompleting && book.endDate.isBlank()) LocalDate.now().format(dateFormatter) else null,
+        )
         viewModelScope.launch {
-            val result = safeApiCall {
-                container.userBookApi.update(id, UserBookUpdateRequest(readPage = readPage))
+            val result = try {
+                safeApiCall { container.userBookApi.update(book.id, request) }
+            } finally {
+                _uiState.update { it.copy(isSavingProgress = false) }
             }
             when (result) {
-                is AppResult.Success -> onBookUpdated(result.data, "${readPage}페이지까지 저장했어요")
-                is AppResult.Failure -> _uiState.update { it.copy(snackbarMessage = result.error.message) }
+                is AppResult.Success -> {
+                    onBookUpdated(
+                        result.data,
+                        if (isCompleting) "완독 처리했어요" else "${readPage}페이지까지 저장했어요",
+                    )
+                    onSuccess(isCompleting)
+                }
+                is AppResult.Failure -> {
+                    _uiState.update { it.copy(snackbarMessage = result.error.message) }
+                    onFailure()
+                }
             }
         }
     }

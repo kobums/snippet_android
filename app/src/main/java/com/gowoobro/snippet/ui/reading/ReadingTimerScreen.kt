@@ -74,6 +74,7 @@ fun ReadingTimerScreen(
     onFinish: () -> Unit,       // Completing 상태 → SessionCompleteScreen으로
     onAbandon: () -> Unit = {},  // 포기 → 뒤로
     recover: Boolean = false,    // 복구 모드: 카운트다운 생략 + 영속 세션 재개
+    totalPage: Int = 0,          // 책의 전체 페이지 (완료 화면의 종료 페이지 상한 검사용). 모르면 0
 ) {
     val context = LocalContext.current
     val vm: ReadingTimerViewModel = viewModel(
@@ -116,7 +117,7 @@ fun ReadingTimerScreen(
         }
         countdownDone = true
         countdown = 0
-        vm.startSession(context, userBookId, bookTitle, startPage)
+        vm.startSession(context, userBookId, bookTitle, startPage, totalPage)
     }
 
     // Completing 상태로 전환되면 완료 화면으로

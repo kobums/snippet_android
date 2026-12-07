@@ -12,13 +12,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.EditNote
@@ -38,6 +42,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -53,11 +58,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -86,7 +98,7 @@ fun BookDetailScreen(
     userBook: UserBookDto,
     onBack: () -> Unit = {},
     onBookDeleted: () -> Unit = {},
-    onNavigateToTimer: (userBookId: Long, bookTitle: String, startPage: Int) -> Unit = { _, _, _ -> },
+    onNavigateToTimer: (userBookId: Long, bookTitle: String, startPage: Int, totalPage: Int) -> Unit = { _, _, _, _ -> },
     onNavigateToAddRecord: (type: RecordType, bookId: Long) -> Unit = { _, _ -> },
     // 기록 추가 화면에서 돌아왔을 때 책별 기록 새로고침 트리거
     refreshSignal: Int = 0,
@@ -266,7 +278,20 @@ fun BookDetailScreen(
                     onExtendReturn = { vm.extendReturnDate(book.id, book.returnDate) },
                     onRatingClick = { showRatingSheet = true },
                     onStartReading = {
-                        onNavigateToTimer(book.id, book.title, book.readPage)
+                        onNavigateToTimer(book.id, book.title, book.readPage, book.totalPage)
+                    },
+                    isSavingProgress = state.isSavingProgress,
+                    onReadPageCommit = { page, onFailure ->
+                        vm.updateBookProgress(
+                            book = book,
+                            readPage = page,
+                            // 별점 시트는 완독 저장이 성공한 뒤에만 띄운다
+                            onSuccess = { completed -> if (completed) showRatingSheet = true },
+                            onFailure = onFailure,
+                        )
+                    },
+                    onReadPageInvalid = { msg ->
+                        scope.launch { snackbarHostState.showSnackbar(msg) }
                     },
                 )
                 1 -> BookRecordsTab(
@@ -301,6 +326,9 @@ private fun BookInfoTab(
     onExtendReturn: () -> Unit = {},
     onRatingClick: () -> Unit,
     onStartReading: () -> Unit = {},
+    isSavingProgress: Boolean = false,
+    onReadPageCommit: (page: Int, onFailure: () -> Unit) -> Unit = { _, _ -> },
+    onReadPageInvalid: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -407,8 +435,9 @@ private fun BookInfoTab(
             }
         }
 
-        // 진행률 카드 (위시 아닐 때)
-        if (book.type != BookType.WISH && book.totalPage > 0) {
+        // 진행률 카드 (위시 아닐 때). 전체 페이지를 모르는 책(0)도 읽은 페이지는 고칠 수 있게
+        // 카드는 보여 주고, 퍼센트와 막대만 숨긴다 (iOS와 같음).
+        if (book.type != BookType.WISH) {
             item {
                 Card(
                     shape = RoundedCornerShape(12.dp),
@@ -420,20 +449,25 @@ private fun BookInfoTab(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text("진행률", style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                "${book.readPage} / ${book.totalPage} 페이지",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            if (book.totalPage > 0) {
+                                Text(
+                                    "${(book.progress * 100).toInt()}%",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                        if (book.totalPage > 0) {
+                            LinearProgressIndicator(
+                                progress = { book.progress },
+                                modifier = Modifier.fillMaxWidth().height(8.dp),
                             )
                         }
-                        LinearProgressIndicator(
-                            progress = { book.progress },
-                            modifier = Modifier.fillMaxWidth().height(8.dp),
-                        )
-                        Text(
-                            "${(book.progress * 100).toInt()}%",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
+                        ReadPageEditor(
+                            book = book,
+                            isSaving = isSavingProgress,
+                            onCommit = onReadPageCommit,
+                            onInvalid = onReadPageInvalid,
                         )
                         // 독서 시작 버튼 (읽는 중일 때)
                         if (book.status == BookStatus.READING) {
@@ -509,6 +543,103 @@ private fun BookInfoTab(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * 읽은 페이지 입력 + 저장(체크) 버튼. 체크 버튼과 키보드 완료 키가 같은 경로([commit])를 탄다.
+ * 규칙은 iOS BookDetailView.commitReadPage와 같다.
+ *
+ * @param onCommit 검사를 통과한 페이지 저장 요청. onFailure는 저장 실패 시 입력값을 되돌리는 콜백
+ * @param onInvalid 범위를 벗어난 입력 안내 문구
+ */
+@Composable
+private fun ReadPageEditor(
+    book: UserBookDto,
+    isSaving: Boolean,
+    onCommit: (page: Int, onFailure: () -> Unit) -> Unit,
+    onInvalid: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    // 저장 성공·서버 갱신으로 readPage가 바뀌면 입력값도 그 값으로 다시 맞춘다
+    var pageText by rememberSaveable(book.id, book.readPage) { mutableStateOf(book.readPage.toString()) }
+
+    fun commit() {
+        // 저장하든 취소하든 입력은 끝난 것 — 포커스를 풀고 키보드를 내린다
+        focusManager.clearFocus()
+        keyboardController?.hide()
+
+        if (isSaving) return
+
+        val trimmed = pageText.trim()
+        // 빈 입력은 0페이지 저장이 아니라 취소로 본다
+        if (trimmed.isEmpty()) {
+            pageText = book.readPage.toString()
+            return
+        }
+        // 숫자만 입력받으므로 null은 Int 범위를 넘는 큰 수뿐이다 — 범위 밖으로 처리
+        val page = trimmed.toIntOrNull()
+        if (page == book.readPage) {
+            // 값이 그대로면 저장하지 않는다 ("012" 같은 표기만 정리)
+            pageText = book.readPage.toString()
+            return
+        }
+        val total = book.totalPage
+        if (page == null || page < 0 || (total > 0 && page > total)) {
+            onInvalid("페이지는 0에서 ${if (total > 0) total.toString() else "?"} 사이로 입력해 주세요.")
+            pageText = book.readPage.toString()
+            return
+        }
+        val original = book.readPage
+        onCommit(page) { pageText = original.toString() }
+    }
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            value = pageText,
+            onValueChange = { pageText = it.filter { c -> c.isDigit() } },
+            placeholder = { Text("페이지") },
+            singleLine = true,
+            // 저장 중에 고친 값은 저장이 끝나면 서버 값으로 덮어써지므로 막아 둔다
+            readOnly = isSaving,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(onDone = { commit() }),
+            modifier = Modifier
+                .width(104.dp)
+                .semantics { contentDescription = "읽은 페이지" },
+        )
+        if (book.totalPage > 0) {
+            Text(
+                "/ ${book.totalPage} 페이지",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        // 저장 중에는 버튼을 막고 진행 표시로 바꾼다
+        IconButton(onClick = { commit() }, enabled = !isSaving) {
+            if (isSaving) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.CheckCircle,
+                    contentDescription = "읽은 페이지 저장",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
             }
         }
     }

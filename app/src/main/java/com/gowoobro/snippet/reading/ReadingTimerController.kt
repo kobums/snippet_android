@@ -51,7 +51,8 @@ object ReadingTimerController {
 
     // ─── 상태 전환 ───────────────────────────────────────────────
 
-    fun start(context: Context, userBookId: Long, bookTitle: String, startPage: Int) {
+    /** @param totalPage 책의 전체 페이지 — 완료 화면의 종료 페이지 상한 검사용. 모르면 0 */
+    fun start(context: Context, userBookId: Long, bookTitle: String, startPage: Int, totalPage: Int = 0) {
         val app = context.applicationContext
         val nowEpoch = nowSec()
 
@@ -61,8 +62,9 @@ object ReadingTimerController {
             startPage = startPage,
             startEpoch = nowEpoch,
             baseElapsed = 0L,
+            totalPage = totalPage,
         )
-        persist(app, userBookId, bookTitle, startPage, startEpoch = nowEpoch, baseElapsed = 0L, paused = false)
+        persist(app, userBookId, bookTitle, startPage, startEpoch = nowEpoch, baseElapsed = 0L, paused = false, totalPage = totalPage)
         notify(app, bookTitle, elapsed = 0L, paused = false)
     }
 
@@ -76,9 +78,10 @@ object ReadingTimerController {
             userBookId = s.userBookId,
             startPage = s.startPage,
             elapsedSeconds = elapsed,
+            totalPage = s.totalPage,
         )
         // 일시정지 스냅샷: baseElapsed=elapsed, paused=true (startEpoch는 의미 없음)
-        persist(app, s.userBookId, s.bookTitle, s.startPage, startEpoch = 0L, baseElapsed = elapsed, paused = true)
+        persist(app, s.userBookId, s.bookTitle, s.startPage, startEpoch = 0L, baseElapsed = elapsed, paused = true, totalPage = s.totalPage)
         notify(app, s.bookTitle, elapsed, paused = true)
     }
 
@@ -93,8 +96,9 @@ object ReadingTimerController {
             startPage = s.startPage,
             startEpoch = nowEpoch,
             baseElapsed = s.elapsedSeconds,
+            totalPage = s.totalPage,
         )
-        persist(app, s.userBookId, s.bookTitle, s.startPage, startEpoch = nowEpoch, baseElapsed = s.elapsedSeconds, paused = false)
+        persist(app, s.userBookId, s.bookTitle, s.startPage, startEpoch = nowEpoch, baseElapsed = s.elapsedSeconds, paused = false, totalPage = s.totalPage)
         notify(app, s.bookTitle, s.elapsedSeconds, paused = false)
     }
 
@@ -112,15 +116,21 @@ object ReadingTimerController {
             is TimerState.Paused -> Triple(s.userBookId, s.bookTitle, s.startPage)
             else -> return
         }
+        val totalPage = when (s) {
+            is TimerState.Running -> s.totalPage
+            is TimerState.Paused -> s.totalPage
+            else -> return
+        }
 
         _state.value = TimerState.Completing(
             bookTitle = bookTitle,
             userBookId = userBookId,
             startPage = startPage,
             elapsedSeconds = elapsed,
+            totalPage = totalPage,
         )
         // 완료 입력 화면에서 앱이 종료돼도 복구할 수 있도록 일시정지 스냅샷 유지(저장 성공 시 VM이 clear).
-        persist(app, userBookId, bookTitle, startPage, startEpoch = 0L, baseElapsed = elapsed, paused = true)
+        persist(app, userBookId, bookTitle, startPage, startEpoch = 0L, baseElapsed = elapsed, paused = true, totalPage = totalPage)
         cancelNotification(app)
     }
 
@@ -170,6 +180,7 @@ object ReadingTimerController {
                 userBookId = snap.userBookId,
                 startPage = snap.startPage,
                 elapsedSeconds = snap.baseElapsed,
+                totalPage = snap.totalPage,
             )
             notify(app, snap.bookTitle, snap.baseElapsed, paused = true)
         } else {
@@ -177,13 +188,14 @@ object ReadingTimerController {
             val gap = (nowEpoch - snap.startEpoch).coerceIn(0L, MAX_RECOVER_GAP_SEC)
             val elapsed = snap.baseElapsed + gap
             // 공백을 누적으로 고정하고 startEpoch을 현재로 재설정 → 이후 표시가 튀지 않음
-            persist(app, snap.userBookId, snap.bookTitle, snap.startPage, startEpoch = nowEpoch, baseElapsed = elapsed, paused = false)
+            persist(app, snap.userBookId, snap.bookTitle, snap.startPage, startEpoch = nowEpoch, baseElapsed = elapsed, paused = false, totalPage = snap.totalPage)
             _state.value = TimerState.Running(
                 bookTitle = snap.bookTitle,
                 userBookId = snap.userBookId,
                 startPage = snap.startPage,
                 startEpoch = nowEpoch,
                 baseElapsed = elapsed,
+                totalPage = snap.totalPage,
             )
             notify(app, snap.bookTitle, elapsed, paused = false)
         }
@@ -199,6 +211,7 @@ object ReadingTimerController {
         startEpoch: Long,
         baseElapsed: Long,
         paused: Boolean,
+        totalPage: Int,
     ) {
         scope.launch {
             context.appContainer.activeSessionStore.save(
@@ -209,6 +222,7 @@ object ReadingTimerController {
                     startEpoch = startEpoch,
                     baseElapsed = baseElapsed,
                     paused = paused,
+                    totalPage = totalPage,
                 ),
             )
         }
@@ -331,6 +345,8 @@ sealed class TimerState {
         val startEpoch: Long,
         /** 이전 구간 누적 경과(초) */
         val baseElapsed: Long,
+        /** 책의 전체 페이지. 모르면 0 */
+        val totalPage: Int = 0,
     ) : TimerState() {
         fun elapsedNow(): Long = baseElapsed + (System.currentTimeMillis() / 1000L - startEpoch)
     }
@@ -340,6 +356,7 @@ sealed class TimerState {
         val userBookId: Long,
         val startPage: Int,
         val elapsedSeconds: Long,
+        val totalPage: Int = 0,
     ) : TimerState()
 
     /** 타이머 정지 후 종료 페이지 입력 대기 상태 */
@@ -348,6 +365,8 @@ sealed class TimerState {
         val userBookId: Long,
         val startPage: Int,
         val elapsedSeconds: Long,
+        /** 책의 전체 페이지 — 종료 페이지 상한 검사에 쓴다. 모르면 0(검사 안 함) */
+        val totalPage: Int = 0,
     ) : TimerState()
 
     /** API 저장 완료 */

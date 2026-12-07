@@ -118,6 +118,10 @@ private fun AuthFlow() {
     }
 }
 
+/** 독서 타이머 화면 경로 패턴. totalPage는 책의 전체 페이지(모르면 0). */
+private const val READING_TIMER_ROUTE =
+    "readingTimer/{userBookId}/{bookTitle}/{startPage}?recover={recover}&totalPage={totalPage}"
+
 /** 5탭 메인 셸 (로그인 상태) */
 @Composable
 private fun MainShell() {
@@ -384,8 +388,11 @@ private fun MainShell() {
                             userBook = book,
                             onBack = { navController.popBackStack() },
                             onBookDeleted = { navController.popBackStack() },
-                            onNavigateToTimer = { userBookId, bookTitle, startPage ->
-                                navController.navigate("readingTimer/$userBookId/$bookTitle/$startPage")
+                            onNavigateToTimer = { userBookId, bookTitle, startPage, totalPage ->
+                                // 제목의 '?', '/' 가 경로·쿼리로 해석되지 않게 인코딩한다 (복구 경로와 같은 방식)
+                                navController.navigate(
+                                    "readingTimer/$userBookId/${Uri.encode(bookTitle)}/$startPage?totalPage=$totalPage",
+                                )
                             },
                             onNavigateToAddRecord = { type, bookId ->
                                 navController.navigate("addRecord/${type.name}?bookId=$bookId")
@@ -436,15 +443,18 @@ private fun MainShell() {
                 }
             }
             composable(
-                route = "readingTimer/{userBookId}/{bookTitle}/{startPage}?recover={recover}",
+                route = READING_TIMER_ROUTE,
                 arguments = listOf(
                     navArgument("recover") { defaultValue = "false" },
+                    // 책의 전체 페이지 — 복구 경로는 값을 모르므로 0 (스냅샷에 저장된 값을 쓴다)
+                    navArgument("totalPage") { defaultValue = "0" },
                 ),
             ) { backStackEntry ->
                 val userBookId = backStackEntry.arguments?.getString("userBookId")?.toLongOrNull() ?: 0L
                 val bookTitle = backStackEntry.arguments?.getString("bookTitle") ?: ""
                 val startPage = backStackEntry.arguments?.getString("startPage")?.toIntOrNull() ?: 0
                 val recover = backStackEntry.arguments?.getString("recover") == "true"
+                val totalPage = backStackEntry.arguments?.getString("totalPage")?.toIntOrNull() ?: 0
                 // 타이머 화면은 자체 TopAppBar가 없어 전체 innerPadding 유지
                 Box(Modifier.fillMaxSize().padding(innerPadding)) {
                     ReadingTimerScreen(
@@ -452,9 +462,11 @@ private fun MainShell() {
                         bookTitle = bookTitle,
                         startPage = startPage,
                         recover = recover,
+                        totalPage = totalPage,
                         onFinish = {
                             navController.navigate("sessionComplete") {
-                                popUpTo("readingTimer/$userBookId/$bookTitle/$startPage?recover=$recover") {
+                                // 값을 채운 경로 대신 경로 패턴으로 지운다 — 제목 인코딩이나 인자 순서에 기대지 않는다.
+                                popUpTo(READING_TIMER_ROUTE) {
                                     inclusive = true
                                 }
                             }

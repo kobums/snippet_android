@@ -143,6 +143,8 @@ private fun MainShell() {
     // 진행 중이던 독서 세션 복구 제안 — 앱 재실행 시 영속 스냅샷이 있고 타이머가 Idle이면 "이어 읽기" 안내
     LaunchedEffect(Unit) {
         if (ReadingTimerController.state.value !is TimerState.Idle) return@LaunchedEffect
+        // 프로세스가 죽었다 타이머 화면으로 복원된 경우 그 화면이 스스로 이어 간다 — 안내를 겹쳐 띄우지 않는다
+        if (navController.currentDestination?.route == READING_TIMER_ROUTE) return@LaunchedEffect
         val snap = context.appContainer.activeSessionStore.peek() ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
             message = "이전 독서 세션이 있습니다. 이어서 읽을까요?",
@@ -180,28 +182,33 @@ private fun MainShell() {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            NavigationBar {
-                SnippetTab.entries.forEach { tab ->
-                    val selected = currentRoute == tab.route
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            navController.navigate(tab.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+            // 독서 타이머와 완료 화면에서는 탭바를 숨긴다. 탭으로 빠져나가면 세션은 계속 도는데 화면이 탭 스택에
+            // 묻히고, 다른 탭에서 같은 책이나 다른 책의 타이머를 또 열 수 있게 된다 (iOS는 전체 화면으로 띄운다).
+            val inReadingSession = currentRoute == READING_TIMER_ROUTE || currentRoute == "sessionComplete"
+            if (!inReadingSession) {
+                NavigationBar {
+                    SnippetTab.entries.forEach { tab ->
+                        val selected = currentRoute == tab.route
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = {
+                                navController.navigate(tab.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                contentDescription = tab.label,
-                            )
-                        },
-                        label = { Text(tab.label) },
-                    )
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                    contentDescription = tab.label,
+                                )
+                            },
+                            label = { Text(tab.label) },
+                        )
+                    }
                 }
             }
         },
@@ -414,6 +421,9 @@ private fun MainShell() {
                             refreshSignal = detailRefresh,
                         )
                     }
+                } else {
+                    // 프로세스가 죽었다 복원되면 넘겨받은 책이 없다 — 빈 화면으로 두지 않고 닫는다
+                    LaunchedEffect(Unit) { navController.popBackStack() }
                 }
             }
             composable(
@@ -497,7 +507,10 @@ private fun MainShell() {
                         onDone = {
                             // 보통은 책 상세에서 시작했으므로 거기로 돌아간다.
                             // "이어 읽기"로 복구한 세션은 백스택에 책 상세가 없다 — 그때는 이 화면만 닫는다.
-                            if (!navController.popBackStack("bookDetail", inclusive = false)) {
+                            // 이미 닫힌 뒤에 한 번 더 불려도 아래 화면까지 닫지 않게, 완료 화면이 맨 위일 때만 닫는다.
+                            if (navController.currentDestination?.route == "sessionComplete" &&
+                                !navController.popBackStack("bookDetail", inclusive = false)
+                            ) {
                                 navController.popBackStack()
                             }
                         },

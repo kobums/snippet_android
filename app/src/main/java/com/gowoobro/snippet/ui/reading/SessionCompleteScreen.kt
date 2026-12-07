@@ -88,16 +88,20 @@ fun SessionCompleteScreen(
     // 사용자가 완료·취소로 화면을 떠나는 중인지. 떠나면서 상태를 Idle로 돌리므로,
     // 아래의 "세션 없음 → 화면 닫기"가 한 번 더 닫지 않게 구분한다.
     var leaving by remember { mutableStateOf(false) }
+    // 화면을 떠나는 경로는 전부 여기를 거친다 — 버튼을 연달아 눌러도 한 번만 닫힌다.
+    val leave: (cleanup: () -> Unit) -> Unit = { cleanup ->
+        if (!leaving) {
+            leaving = true
+            cleanup()
+            onDone()
+        }
+    }
 
     // 시스템 뒤로 가기가 화면만 닫으면 세션이 Completing으로 남아, 다음에 타이머를 열자마자
     // 이 화면으로 다시 튕긴다. 닫기 버튼과 같은 경로를 타게 한다.
     BackHandler(enabled = !leaving) {
         when (timerState) {
-            is TimerState.Done -> {
-                leaving = true
-                vm.reset()
-                onDone()
-            }
+            is TimerState.Done -> leave { vm.reset() }
             else -> if (!isSaving) showCancelDialog = true
         }
     }
@@ -112,11 +116,9 @@ fun SessionCompleteScreen(
                 TextButton(
                     onClick = {
                         showCancelDialog = false
-                        leaving = true
                         // 상태만 Idle로 돌리면 복구용 스냅샷이 남아, 다음 실행 때
                         // "이전 독서 세션이 있습니다"가 다시 뜬다. 스냅샷까지 지운다.
-                        vm.abandonSession(context)
-                        onDone()
+                        leave { vm.abandonSession(context) }
                     },
                 ) { Text("취소", color = MaterialTheme.colorScheme.error) }
             },
@@ -131,7 +133,8 @@ fun SessionCompleteScreen(
             TopAppBar(
                 title = { Text("독서 완료") },
                 navigationIcon = {
-                    IconButton(onClick = { showCancelDialog = true }) {
+                    // 저장 요청이 나간 뒤에 취소하면 서버에는 저장되고 화면은 취소된 것처럼 보인다
+                    IconButton(onClick = { showCancelDialog = true }, enabled = !isSaving && !leaving) {
                         Icon(Icons.Filled.Close, contentDescription = "닫기")
                     }
                 },
@@ -165,23 +168,14 @@ fun SessionCompleteScreen(
                 is TimerState.Done -> {
                     DonePhase(
                         state = s,
-                        onDone = {
-                            leaving = true
-                            vm.reset()
-                            onDone()
-                        },
+                        onDone = { leave { vm.reset() } },
                     )
                 }
                 else -> {
                     // 보여 줄 세션이 없다 (프로세스가 죽었다 이 화면으로 복원된 경우 등).
                     // 스피너만 띄워 두면 빠져나갈 버튼이 없으므로 화면을 닫는다.
                     // 남아 있는 스냅샷은 메인 화면의 "이어 읽기" 안내가 다시 살린다.
-                    LaunchedEffect(Unit) {
-                        if (!leaving) {
-                            leaving = true
-                            onDone()
-                        }
-                    }
+                    LaunchedEffect(Unit) { leave {} }
                 }
             }
 

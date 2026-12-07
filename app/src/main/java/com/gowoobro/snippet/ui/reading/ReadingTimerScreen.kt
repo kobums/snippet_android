@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,10 +96,18 @@ fun ReadingTimerScreen(
         when (val s = ReadingTimerController.state.value) {
             is TimerState.Running -> s.userBookId == userBookId
             is TimerState.Paused -> s.userBookId == userBookId
+            // 종료 페이지 입력을 기다리는 세션 — 아래 effect가 곧바로 완료 화면으로 보낸다
+            is TimerState.Completing -> s.userBookId == userBookId
             else -> false
         }
     }
-    val skipCountdown = recover || sessionAlreadyActive
+    // 이 화면에서 세션을 이미 시작했는지. 프로세스가 죽었다 이 화면으로 복원되면 메모리의 타이머 상태는
+    // Idle이지만 이 값은 true로 돌아온다. 그때는 새로 시작하지 않고 저장된 스냅샷에서 이어 간다.
+    var sessionStarted by rememberSaveable { mutableStateOf(false) }
+    val restoredAfterStart = remember { sessionStarted }
+    val skipCountdown = recover || sessionAlreadyActive || restoredAfterStart
+    // 포기를 누른 뒤 화면이 닫히는 동안 카운트다운이 끝나 start()가 불리는 것을 막는다
+    var abandoned by remember { mutableStateOf(false) }
 
     // 카운트다운 상태 (3→2→1→0=완료). 복구 모드와 진행 중인 세션은 카운트다운 생략.
     var countdown by remember { mutableIntStateOf(if (skipCountdown) 0 else 3) }
@@ -119,8 +128,9 @@ fun ReadingTimerScreen(
             }
         }
         if (sessionAlreadyActive) return@LaunchedEffect
-        if (recover) {
-            // 진행 중이던 세션을 그대로 재개 (서비스가 스토어 스냅샷에서 복원)
+        if (recover || restoredAfterStart) {
+            // 진행 중이던 세션을 그대로 재개 (컨트롤러가 스토어 스냅샷에서 복원)
+            sessionStarted = true
             vm.recoverSession(context)
             return@LaunchedEffect
         }
@@ -131,6 +141,8 @@ fun ReadingTimerScreen(
         }
         countdownDone = true
         countdown = 0
+        if (abandoned) return@LaunchedEffect
+        sessionStarted = true
         vm.startSession(context, userBookId, bookTitle, startPage, totalPage)
     }
 
@@ -155,6 +167,7 @@ fun ReadingTimerScreen(
                 TextButton(
                     onClick = {
                         showAbandonDialog = false
+                        abandoned = true
                         vm.abandonSession(context)
                         onAbandon()
                     },

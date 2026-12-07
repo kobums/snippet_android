@@ -96,9 +96,10 @@ fun AddRecordScreen(
     val selectedBook = books.firstOrNull { it.id == selectedBookId }
     // 책 목록은 화면이 뜬 뒤에 채워진다. 처음엔 비어 있어 위의 초기값이 null로 굳고,
     // 책 상세에서 들어온 경우(책 1권, 드롭다운 없음)에는 책을 고를 방법이 없어 저장할 수 없었다.
-    // 목록이 오면 첫 책을 고른다. 이미 고른 책이 목록에 있으면 건드리지 않는다.
+    // 책이 한 권뿐이면 목록이 왔을 때 그 책을 고른다. 여러 권이면(기록 탭에서 들어온 경우)
+    // 엉뚱한 책에 저장되지 않게 지금처럼 직접 고르게 둔다.
     LaunchedEffect(books) {
-        if (books.isNotEmpty() && books.none { it.id == selectedBookId }) {
+        if (books.size == 1 && selectedBookId != books.first().id) {
             selectedBookId = books.first().id
         }
     }

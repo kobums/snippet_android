@@ -222,7 +222,11 @@ private fun CompletingPhase(
             style = MaterialTheme.typography.bodyLarge,
         )
         Text(
-            text = "시작 페이지: ${state.startPage}p",
+            text = if (state.totalPage > 0) {
+                "시작 페이지: ${state.startPage}p · 전체 ${state.totalPage}p"
+            } else {
+                "시작 페이지: ${state.startPage}p"
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -295,9 +299,10 @@ private fun CompletingPhase(
                 val page = endPageText.toIntOrNull()
                 when {
                     page == null || page < 0 -> endPageError = "올바른 페이지를 입력해주세요"
-                    page < state.startPage -> endPageError = "시작 페이지(${state.startPage}p)보다 커야 합니다"
-                    // 전체 페이지를 모를 때(0)는 상한을 검사하지 않는다
-                    state.totalPage > 0 && page > state.totalPage ->
+                    page < state.startPage -> endPageError = "종료 페이지는 시작 페이지(${state.startPage}p) 이상이어야 합니다."
+                    // 전체 페이지를 모를 때(0)는 상한을 검사하지 않는다.
+                    // 시작 페이지가 이미 전체 페이지를 넘은 책(예전 기록, 판본과 다른 쪽수)은 통과할 값이 없어지므로 검사하지 않는다.
+                    state.totalPage > 0 && state.startPage <= state.totalPage && page > state.totalPage ->
                         endPageError = "종료 페이지는 전체 페이지(${state.totalPage}p) 이하여야 합니다."
                     else -> onSave(page)
                 }

@@ -608,6 +608,8 @@ private fun ReadPageEditor(
             onValueChange = { pageText = it.filter { c -> c.isDigit() } },
             placeholder = { Text("페이지") },
             singleLine = true,
+            // 저장 중에 고친 값은 저장이 끝나면 서버 값으로 덮어써지므로 막아 둔다
+            readOnly = isSaving,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Number,
                 imeAction = ImeAction.Done,

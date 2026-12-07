@@ -155,8 +155,10 @@ fun RegisterScreen(
                 OutlinedTextField(
                     value = code,
                     onValueChange = { new ->
-                        val completed = new.length == EMAIL_CODE_LENGTH && code.length < EMAIL_CODE_LENGTH
-                        code = new
+                        // 숫자 6자리만 받는다 — 공백이 섞인 붙여넣기도 여기서 정리된다
+                        val filtered = new.filter { it.isDigit() }.take(EMAIL_CODE_LENGTH)
+                        val completed = filtered.length == EMAIL_CODE_LENGTH && code.length < EMAIL_CODE_LENGTH
+                        code = filtered
                         // 6자리를 다 입력하면 비밀번호 입력창으로 넘긴다.
                         // iOS와 달리 이름 입력창이 인증코드 아래에 있어, 이름이 비어 있으면 건너뛰지 않고 이름으로 간다.
                         if (completed) {

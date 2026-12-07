@@ -46,7 +46,10 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "BASE_URL", "\"http://10.0.1.29:8008/api/\"")
+            // 기본값은 LAN의 개발 서버. 에뮬레이터에서 이 Mac의 로컬 서버를 쓰려면 주소를 넘긴다:
+            //   ./gradlew assembleDebug -PdevApiUrl=http://10.0.2.2:8008/api/
+            val devApiUrl = (project.findProperty("devApiUrl") as String?) ?: "http://10.0.1.29:8008/api/"
+            buildConfigField("String", "BASE_URL", "\"$devApiUrl\"")
         }
         release {
             // keystore.properties가 있으면 릴리즈 키, 없으면 debug 키로 폴백

@@ -38,18 +38,6 @@ data class RecordsUiState(
     val saveError: String? = null,
 )
 
-/** 기록 탭 타입 필터 */
-enum class RecordFilter(val label: String, val type: RecordType?) {
-    ALL("전체", null),
-    SNIPPET("스니펫", RecordType.SNIPPET),
-    DIARY("독서일기", RecordType.DIARY),
-    REVIEW("리뷰", RecordType.REVIEW),
-}
-
-/** 선택 필터를 적용한 기록 목록 */
-val RecordsUiState.filteredRecords: List<RecordDto>
-    get() = records  // 필터링은 VM에서 type 파라미터로 처리
-
 /** 책 제목별 그룹핑 */
 fun List<RecordDto>.groupByBook(): Map<String, List<RecordDto>> =
     groupBy { it.bookTitle.ifBlank { "제목 없음" } }

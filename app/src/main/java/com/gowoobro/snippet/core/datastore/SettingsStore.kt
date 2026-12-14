@@ -24,10 +24,6 @@ class SettingsStore(
 ) {
     // ----- 사용자 프로필 -----
 
-    val userProfileFlow: Flow<UserProfile?> = dataStore.data.map { prefs ->
-        prefs[KEY_CURRENT_USER]?.let { decodeUser(it) }
-    }
-
     suspend fun currentUser(): UserProfile? =
         dataStore.data.first()[KEY_CURRENT_USER]?.let { decodeUser(it) }
 

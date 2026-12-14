@@ -10,7 +10,6 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import com.gowoobro.snippet.core.model.RecordDto
-import com.gowoobro.snippet.core.model.RecordType
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -189,7 +188,7 @@ object NotesShareCardRenderer {
         textSecondary: Int,
     ) {
         // 타입 배지 (좌상단)
-        val badgeText = typeLabel(record.type)
+        val badgeText = record.type.label
         val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = 30f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -323,12 +322,6 @@ object NotesShareCardRenderer {
     // ──────────────────────────────────────────────────────────────────────
     // 유틸
     // ──────────────────────────────────────────────────────────────────────
-
-    private fun typeLabel(type: RecordType): String = when (type) {
-        RecordType.SNIPPET -> "스니펫"
-        RecordType.DIARY -> "독서일기"
-        RecordType.REVIEW -> "리뷰"
-    }
 
     /** ISO LocalDateTime/Date → "yyyy년 M월 d일". 파싱 실패 시 원본 반환. */
     private fun formatDate(iso: String): String {

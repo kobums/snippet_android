@@ -85,14 +85,6 @@ fun EditRecordScreen(
     var isExporting by remember { mutableStateOf(false) }
     val isDark = isSystemInDarkTheme()
 
-    val typeLabelOf: (RecordType) -> String = { type ->
-        when (type) {
-            RecordType.SNIPPET -> "스니펫"
-            RecordType.DIARY -> "독서일기"
-            RecordType.REVIEW -> "리뷰"
-        }
-    }
-
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
@@ -130,7 +122,7 @@ fun EditRecordScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("${typeLabelOf(selectedType)} 수정") },
+                title = { Text("${selectedType.label} 수정") },
                 actions = {
                     if (state.isSaving) {
                         CircularProgressIndicator(modifier = Modifier.padding(end = 12.dp))
@@ -193,7 +185,7 @@ fun EditRecordScreen(
                 title = record.bookTitle,
                 author = record.bookAuthor.takeIf { it.isNotBlank() },
                 coverUrl = record.bookCoverUrl.takeIf { it.isNotBlank() },
-                badge = typeLabelOf(record.type),
+                badge = record.type.label,
             )
 
             // 기록 타입 선택
@@ -203,7 +195,7 @@ fun EditRecordScreen(
                     FilterChip(
                         selected = selectedType == type,
                         onClick = { selectedType = type },
-                        label = { Text(typeLabelOf(type)) },
+                        label = { Text(type.label) },
                     )
                 }
             }

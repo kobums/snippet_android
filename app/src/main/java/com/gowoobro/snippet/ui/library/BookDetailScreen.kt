@@ -343,7 +343,7 @@ private fun BookInfoTab(
                 title = book.title,
                 author = book.author,
                 coverUrl = book.coverUrl,
-                badge = statusLabel(book.status).takeIf { it.isNotBlank() },
+                badge = book.status.label.takeIf { it.isNotBlank() },
             )
         }
 
@@ -370,16 +370,16 @@ private fun BookInfoTab(
                         Text("상태 변경", style = MaterialTheme.typography.titleSmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(
-                                BookStatus.WAITING to "대기중",
-                                BookStatus.READING to "읽는중",
-                                BookStatus.COMPLETED to "완독",
-                                BookStatus.DROPPED to "중단",
-                            ).forEach { (status, label) ->
+                                BookStatus.WAITING,
+                                BookStatus.READING,
+                                BookStatus.COMPLETED,
+                                BookStatus.DROPPED,
+                            ).forEach { status ->
                                 val selected = book.status == status
                                 FilterChip(
                                     selected = selected,
                                     onClick = { if (!selected) onStatusChange(status) },
-                                    label = { Text(label) },
+                                    label = { Text(status.label) },
                                 )
                             }
                         }

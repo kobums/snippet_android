@@ -1119,13 +1119,7 @@ private fun LibraryBookRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            val statusLabel = when (book.status) {
-                BookStatus.WAITING -> "대기중"
-                BookStatus.READING -> "읽는중"
-                BookStatus.COMPLETED -> "완독"
-                BookStatus.DROPPED -> "중단"
-                BookStatus.NONE -> ""
-            }
+            val statusLabel = book.status.label
             if (statusLabel.isNotBlank()) {
                 Text(
                     text = statusLabel,

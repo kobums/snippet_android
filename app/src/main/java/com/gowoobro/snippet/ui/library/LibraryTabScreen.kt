@@ -367,7 +367,7 @@ fun BookGridCard(
                         color = statusBadgeColor(book.status),
                     ) {
                         Text(
-                            text = statusLabel(book.status),
+                            text = book.status.label,
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -504,14 +504,6 @@ fun statusBadgeColor(status: BookStatus): Color = when (status) {
     BookStatus.COMPLETED -> StatusSuccess // 브랜드 그린 #34C759
     BookStatus.DROPPED -> StatusCaution   // iOS systemOrange
     BookStatus.NONE -> BadgeNeutral
-}
-
-fun statusLabel(status: BookStatus): String = when (status) {
-    BookStatus.WAITING -> "대기중"
-    BookStatus.READING -> "읽는중"
-    BookStatus.COMPLETED -> "완독"
-    BookStatus.DROPPED -> "중단"
-    BookStatus.NONE -> ""
 }
 
 fun computeDday(returnDate: String): Long {

@@ -149,14 +149,6 @@ fun AddRecordScreen(
         }
     }
 
-    val typeLabelOf: (RecordType) -> String = { type ->
-        when (type) {
-            RecordType.SNIPPET -> "스니펫"
-            RecordType.DIARY -> "독서일기"
-            RecordType.REVIEW -> "리뷰"
-        }
-    }
-
     // OCR 결과 화면이 활성화된 경우: OcrResultScreen을 표시
     val currentOcrUri = ocrImageUri
     if (currentOcrUri != null) {
@@ -212,7 +204,7 @@ fun AddRecordScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("${typeLabelOf(selectedType)} 추가") },
+                title = { Text("${selectedType.label} 추가") },
                 actions = {
                     if (state.isSaving) {
                         CircularProgressIndicator(modifier = Modifier.padding(end = 12.dp))
@@ -272,7 +264,7 @@ fun AddRecordScreen(
                     title = book.title,
                     author = book.author,
                     coverUrl = book.coverUrl,
-                    badge = typeLabelOf(selectedType),
+                    badge = selectedType.label,
                 )
             } ?: run {
                 if (books.isNotEmpty()) {
@@ -330,7 +322,7 @@ fun AddRecordScreen(
                     FilterChip(
                         selected = selectedType == type,
                         onClick = { selectedType = type },
-                        label = { Text(typeLabelOf(type)) },
+                        label = { Text(type.label) },
                     )
                 }
             }

@@ -57,6 +57,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gowoobro.snippet.core.di.appContainer
+import com.gowoobro.snippet.core.util.DurationFormats
 import com.gowoobro.snippet.reading.ReadingTimerController
 import com.gowoobro.snippet.reading.TimerState
 import kotlinx.coroutines.delay
@@ -239,7 +240,7 @@ fun ReadingTimerScreen(
                 val isRunning = timerState is TimerState.Running
 
                 Text(
-                    text = formatElapsed(elapsed),
+                    text = DurationFormats.clock(elapsed),
                     fontSize = 72.sp,
                     fontWeight = FontWeight.W200,
                     letterSpacing = 4.sp,
@@ -332,11 +333,4 @@ fun ReadingTimerScreen(
             }
         }
     }
-}
-
-fun formatElapsed(seconds: Long): String {
-    val h = seconds / 3600
-    val m = (seconds % 3600) / 60
-    val s = seconds % 60
-    return "%02d:%02d:%02d".format(h, m, s)
 }

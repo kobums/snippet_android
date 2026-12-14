@@ -81,6 +81,7 @@ import com.gowoobro.snippet.core.model.RecordDto
 import com.gowoobro.snippet.core.model.RecordType
 import com.gowoobro.snippet.core.model.ReadingSessionDto
 import com.gowoobro.snippet.core.model.UserBookDto
+import com.gowoobro.snippet.core.util.DurationFormats
 import com.gowoobro.snippet.ui.components.BookHeader
 import com.gowoobro.snippet.ui.components.EmptyState
 import com.gowoobro.snippet.ui.components.RatingStars
@@ -772,10 +773,8 @@ private fun SessionCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(session.sessionDate, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val hours = session.durationSeconds / 3600
-                val minutes = (session.durationSeconds % 3600) / 60
                 Text(
-                    text = if (hours > 0) "${hours}시간 ${minutes}분" else "${minutes}분",
+                    text = DurationFormats.hoursMinutes(session.durationSeconds.toLong()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -786,7 +785,7 @@ private fun SessionCard(
             )
             if (session.secondsPerPage > 0) {
                 Text(
-                    text = "페이스: ${"%.1f".format(session.secondsPerPage / 60)} min/p",
+                    text = "페이스: ${DurationFormats.pace(session.secondsPerPage / 60)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -64,12 +64,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gowoobro.snippet.core.di.appContainer
+import com.gowoobro.snippet.core.model.ReadingSessionDto
 import com.gowoobro.snippet.core.model.RecordDto
 import com.gowoobro.snippet.core.model.RecordType
 import com.gowoobro.snippet.core.model.UserBookDto
 import com.gowoobro.snippet.core.network.getOrDefault
 import com.gowoobro.snippet.core.network.getOrNull
 import com.gowoobro.snippet.core.network.safeApiCall
+import com.gowoobro.snippet.core.util.DurationFormats
 import com.gowoobro.snippet.ui.components.EmptyState
 import com.gowoobro.snippet.ui.components.FloatingSubTabBar
 import com.gowoobro.snippet.ui.components.SectionHeader
@@ -565,17 +567,9 @@ private fun SessionsListContent(
 }
 
 @Composable
-private fun SessionCard(session: com.gowoobro.snippet.core.model.ReadingSessionDto) {
-    val totalMinutes = session.durationSeconds / 60
-    val hours = totalMinutes / 60
-    val minutes = totalMinutes % 60
-    val durationText = when {
-        hours > 0 -> "${hours}시간 ${minutes}분"
-        else -> "${minutes}분"
-    }
-    val paceText = if (session.secondsPerPage > 0)
-        String.format("%.1f min/p", session.secondsPerPage / 60.0)
-    else "-"
+private fun SessionCard(session: ReadingSessionDto) {
+    val durationText = DurationFormats.hoursMinutes(session.durationSeconds.toLong())
+    val paceText = if (session.secondsPerPage > 0) DurationFormats.pace(session.secondsPerPage / 60.0) else "-"
 
     Card(
         modifier = Modifier.fillMaxWidth(),

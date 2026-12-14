@@ -75,7 +75,9 @@ import coil.compose.AsyncImage
 import com.gowoobro.snippet.core.di.appContainer
 import com.gowoobro.snippet.core.model.BookStatus
 import com.gowoobro.snippet.core.model.CategoryStatsDto
+import com.gowoobro.snippet.core.model.ReadingSessionDto
 import com.gowoobro.snippet.core.model.UserBookDto
+import com.gowoobro.snippet.core.util.DurationFormats
 import com.gowoobro.snippet.ui.components.EmptyState
 import com.gowoobro.snippet.ui.components.FloatingCapsuleButton
 import com.gowoobro.snippet.ui.components.FloatingSubTabBar
@@ -967,12 +969,10 @@ private fun MiniCalendarGrid(
 
 @Composable
 private fun RecentSessionRow(
-    session: com.gowoobro.snippet.core.model.ReadingSessionDto,
+    session: ReadingSessionDto,
     modifier: Modifier = Modifier,
 ) {
-    val hours = session.durationSeconds / 3600
-    val minutes = (session.durationSeconds % 3600) / 60
-    val durationText = if (hours > 0) "${hours}시간 ${minutes}분" else "${minutes}분"
+    val durationText = DurationFormats.hoursMinutes(session.durationSeconds.toLong())
 
     Card(
         modifier = modifier.fillMaxWidth(),

@@ -9,11 +9,8 @@ import android.net.Uri
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import androidx.core.content.FileProvider
 import com.gowoobro.snippet.core.model.RecordDto
 import com.gowoobro.snippet.core.model.RecordType
-import java.io.File
-import java.io.FileOutputStream
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -33,9 +30,8 @@ import java.time.format.DateTimeFormatter
  */
 object NotesShareCardRenderer {
 
-    private const val WIDTH = 1080
-    private const val HEIGHT = 1350
-    private const val PROVIDER_AUTHORITY_SUFFIX = ".fileprovider"
+    private const val WIDTH = ShareImageFiles.CARD_WIDTH
+    private const val HEIGHT = ShareImageFiles.CARD_HEIGHT
 
     // ── 레이아웃 상수 (1080px 좌표계) ────────────────────────────────────────────
     // Flutter 논리 px(cardW≈360 기준) 대비 약 3배 스케일.
@@ -62,14 +58,11 @@ object NotesShareCardRenderer {
      */
     fun renderPages(context: Context, record: RecordDto, isDark: Boolean): List<Uri> {
         val bitmaps = renderBitmaps(record, isDark)
-        val dir = File(context.cacheDir, "share_images").also { it.mkdirs() }
         val ts = System.currentTimeMillis()
-        val authority = "${context.packageName}$PROVIDER_AUTHORITY_SUFFIX"
         return bitmaps.mapIndexed { i, bmp ->
-            val file = File(dir, "notes_${ts}_${i + 1}.png")
-            FileOutputStream(file).use { out -> bmp.compress(Bitmap.CompressFormat.PNG, 100, out) }
+            val uri = ShareImageFiles.savePng(context, bmp, "notes_${ts}_${i + 1}.png")
             bmp.recycle()
-            FileProvider.getUriForFile(context, authority, file)
+            uri
         }
     }
 

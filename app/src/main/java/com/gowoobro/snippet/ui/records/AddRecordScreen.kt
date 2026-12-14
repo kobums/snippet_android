@@ -53,12 +53,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gowoobro.snippet.core.di.appContainer
 import com.gowoobro.snippet.core.model.RecordType
 import com.gowoobro.snippet.core.model.UserBookDto
+import com.gowoobro.snippet.core.util.AppFileProvider
 import com.gowoobro.snippet.ui.components.BookHeader
 import com.gowoobro.snippet.ui.components.RatingStars
 import com.gowoobro.snippet.ui.ocr.OcrResultScreen
@@ -431,11 +431,7 @@ fun AddRecordScreen(
  * FileProvider를 통해 카메라 앱에 안전하게 공유 가능한 Uri 반환.
  */
 private fun createCameraImageUri(context: Context): Uri {
-    val dir = File(context.cacheDir, "ocr_images").also { it.mkdirs() }
+    val dir = AppFileProvider.cacheDir(context, AppFileProvider.OCR_IMAGES_DIR)
     val file = File.createTempFile("ocr_", ".jpg", dir)
-    return FileProvider.getUriForFile(
-        context,
-        "${context.packageName}.fileprovider",
-        file,
-    )
+    return AppFileProvider.uriFor(context, file)
 }

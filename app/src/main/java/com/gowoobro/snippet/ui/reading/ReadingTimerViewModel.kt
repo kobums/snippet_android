@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.gowoobro.snippet.core.di.AppContainer
+import com.gowoobro.snippet.core.di.viewModelFactoryOf
 import com.gowoobro.snippet.core.model.ReadingSessionAddRequest
 import com.gowoobro.snippet.core.network.AppResult
 import com.gowoobro.snippet.core.network.safeApiCall
@@ -112,10 +113,6 @@ class ReadingTimerViewModel(
 
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    ReadingTimerViewModel(container) as T
-            }
+            viewModelFactoryOf { ReadingTimerViewModel(container) }
     }
 }

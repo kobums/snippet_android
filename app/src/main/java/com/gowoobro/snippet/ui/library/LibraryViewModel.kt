@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.gowoobro.snippet.core.di.AppContainer
+import com.gowoobro.snippet.core.di.viewModelFactoryOf
 import com.gowoobro.snippet.core.model.BookSearchDto
 import com.gowoobro.snippet.core.model.BookStatus
 import com.gowoobro.snippet.core.model.BookType
@@ -505,11 +506,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
 
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    LibraryViewModel(container) as T
-            }
+            viewModelFactoryOf { LibraryViewModel(container) }
     }
 }
 

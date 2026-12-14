@@ -7,6 +7,6 @@ object AppConstants {
     /** 스와이프 카드 1회 fetch 개수 */
     const val SNIPPET_FETCH_COUNT = 10
 
-    /** 카드가 이 개수 이하로 남으면 추가 fetch */
+    /** 남은 카드가 이 개수보다 적으면 추가 fetch */
     const val SNIPPET_LOW_THRESHOLD = 3
 }

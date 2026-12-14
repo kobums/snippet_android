@@ -10,6 +10,7 @@ import com.gowoobro.snippet.core.model.RecordAddRequest
 import com.gowoobro.snippet.core.model.RecordDto
 import com.gowoobro.snippet.core.model.RecordType
 import com.gowoobro.snippet.core.model.RecordUpdateRequest
+import com.gowoobro.snippet.core.network.AppResult
 import com.gowoobro.snippet.core.network.getOrDefault
 import com.gowoobro.snippet.core.network.safeApiCall
 import kotlinx.coroutines.Job
@@ -109,7 +110,7 @@ class RecordsViewModel(private val container: AppContainer) : ViewModel() {
                     isLoading = false,
                     loadedType = type,
                     records = result.getOrDefault(state.records),
-                    errorMessage = if (result is com.gowoobro.snippet.core.network.AppResult.Failure)
+                    errorMessage = if (result is AppResult.Failure)
                         result.error.message else null,
                 )
             }
@@ -158,13 +159,13 @@ class RecordsViewModel(private val container: AppContainer) : ViewModel() {
                 )
             }
             when (addResult) {
-                is com.gowoobro.snippet.core.network.AppResult.Success -> {
+                is AppResult.Success -> {
                     // POST는 bare Long → 재조회
                     loadMonthlyRecords()
                     _uiState.update { it.copy(isSaving = false) }
                     onSuccess()
                 }
-                is com.gowoobro.snippet.core.network.AppResult.Failure -> {
+                is AppResult.Failure -> {
                     _uiState.update { it.copy(isSaving = false, saveError = addResult.error.message) }
                     onError(addResult.error.message)
                 }
@@ -199,12 +200,12 @@ class RecordsViewModel(private val container: AppContainer) : ViewModel() {
                 )
             }
             when (result) {
-                is com.gowoobro.snippet.core.network.AppResult.Success -> {
+                is AppResult.Success -> {
                     loadMonthlyRecords()
                     _uiState.update { it.copy(isSaving = false) }
                     onSuccess()
                 }
-                is com.gowoobro.snippet.core.network.AppResult.Failure -> {
+                is AppResult.Failure -> {
                     _uiState.update { it.copy(isSaving = false, saveError = result.error.message) }
                     onError(result.error.message)
                 }
@@ -222,11 +223,11 @@ class RecordsViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val result = safeApiCall { container.recordApi.delete(id) }
             when (result) {
-                is com.gowoobro.snippet.core.network.AppResult.Success -> {
+                is AppResult.Success -> {
                     loadMonthlyRecords()
                     onSuccess()
                 }
-                is com.gowoobro.snippet.core.network.AppResult.Failure -> {
+                is AppResult.Failure -> {
                     onError(result.error.message)
                 }
             }

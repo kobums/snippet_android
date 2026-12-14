@@ -73,8 +73,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.gowoobro.snippet.core.di.appContainer
+import com.gowoobro.snippet.core.model.BookRecommendDto
 import com.gowoobro.snippet.core.model.BookStatus
 import com.gowoobro.snippet.core.model.CategoryStatsDto
+import com.gowoobro.snippet.core.model.ReadingGoalDto
 import com.gowoobro.snippet.core.model.ReadingSessionDto
 import com.gowoobro.snippet.core.model.UserBookDto
 import com.gowoobro.snippet.core.util.DurationFormats
@@ -230,7 +232,7 @@ private fun DashboardStatsTab(
     onRetryDailyPages: () -> Unit,
     onNavigateToCalendar: () -> Unit,
     onNavigateToStats: () -> Unit,
-    onRecommendationClick: (com.gowoobro.snippet.core.model.BookRecommendDto) -> Unit = {},
+    onRecommendationClick: (BookRecommendDto) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var showGoalDialog by remember { mutableStateOf(false) }
@@ -573,7 +575,7 @@ private fun DashboardLibraryTab(
 
 @Composable
 private fun ReadingGoalCard(
-    goal: com.gowoobro.snippet.core.model.ReadingGoalDto,
+    goal: ReadingGoalDto,
     onEditClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -749,8 +751,8 @@ private fun StreakCard(
 /** 추천 도서 가로 스크롤 — 표지 + 제목 + 저자. 탭하면 검색 화면으로. */
 @Composable
 private fun RecommendationRow(
-    books: List<com.gowoobro.snippet.core.model.BookRecommendDto>,
-    onBookClick: (com.gowoobro.snippet.core.model.BookRecommendDto) -> Unit,
+    books: List<BookRecommendDto>,
+    onBookClick: (BookRecommendDto) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     androidx.compose.foundation.lazy.LazyRow(

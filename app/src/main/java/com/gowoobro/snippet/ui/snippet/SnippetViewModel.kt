@@ -3,6 +3,7 @@ package com.gowoobro.snippet.ui.snippet
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.gowoobro.snippet.core.AppConstants
 import com.gowoobro.snippet.core.di.AppContainer
 import com.gowoobro.snippet.core.di.viewModelFactoryOf
 import com.gowoobro.snippet.core.model.ArchiveAddRequest
@@ -63,7 +64,7 @@ class SnippetViewModel(private val container: AppContainer) : ViewModel() {
     fun fetchCards() {
         viewModelScope.launch {
             _swipeState.update { it.copy(isLoading = true, errorMessage = null) }
-            val result = safeApiCall { container.snippetApi.getCards(count = 10) }
+            val result = safeApiCall { container.snippetApi.getCards(count = AppConstants.SNIPPET_FETCH_COUNT) }
             when (result) {
                 is AppResult.Success -> _swipeState.update {
                     it.copy(
@@ -180,7 +181,7 @@ class SnippetViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun checkAndRefillCards() {
         val state = _swipeState.value
-        if (state.cards.size < 3 && state.remainingToday != 0) {
+        if (state.cards.size < AppConstants.SNIPPET_LOW_THRESHOLD && state.remainingToday != 0) {
             fetchCards()
         }
     }

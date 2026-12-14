@@ -18,6 +18,7 @@ import com.gowoobro.snippet.core.network.AppResult
 import com.gowoobro.snippet.core.network.getOrDefault
 import com.gowoobro.snippet.core.network.getOrNull
 import com.gowoobro.snippet.core.network.safeApiCall
+import com.gowoobro.snippet.core.util.DateFormats
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -85,7 +86,6 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
     private var searchJob: Job? = null
 
     private val isoFormatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
-    private val dateFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 
     init {
         loadLibrary()
@@ -306,7 +306,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
         val request = UserBookUpdateRequest(
             readPage = readPage,
             status = if (isCompleting) BookStatus.COMPLETED else null,
-            endDate = if (isCompleting && book.endDate.isBlank()) LocalDate.now().format(dateFormatter) else null,
+            endDate = if (isCompleting && book.endDate.isBlank()) DateFormats.todayString() else null,
         )
         viewModelScope.launch {
             val result = try {

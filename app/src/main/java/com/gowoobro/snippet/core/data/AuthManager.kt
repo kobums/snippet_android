@@ -94,7 +94,7 @@ class AuthManager(
     /** 회원탈퇴 — 성공 시 로컬 인증 데이터 전체 삭제 */
     suspend fun deleteAccount(): AppResult<Unit> =
         safeApiCall { authApi.deleteAccount() }.onSuccess {
-            logoutLocally()
+            logout()
         }
 
     // ----- 내부 -----
@@ -126,12 +126,7 @@ class AuthManager(
 
     private suspend fun forceLogout() {
         // 토큰은 TokenAuthenticator가 이미 삭제했지만 멱등하게 한 번 더 정리
-        logoutLocally()
-    }
-
-    private suspend fun logoutLocally() {
-        clearLocalAuthData()
-        _authState.value = AuthState.LoggedOut
+        logout()
     }
 
     private suspend fun clearLocalAuthData() {

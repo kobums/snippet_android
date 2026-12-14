@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gowoobro.snippet.core.di.appContainer
+import com.gowoobro.snippet.core.util.DurationFormats
 import com.gowoobro.snippet.reading.TimerState
 import com.gowoobro.snippet.ui.share.ShareCardRenderer
 import com.gowoobro.snippet.ui.share.ShareSheet
@@ -228,7 +229,7 @@ private fun CompletingPhase(
             shape = RoundedCornerShape(12.dp),
         ) {
             Text(
-                text = formatElapsed(state.elapsedSeconds),
+                text = DurationFormats.clock(state.elapsedSeconds),
                 style = MaterialTheme.typography.displayMedium,
                 fontWeight = FontWeight.W200,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -303,7 +304,7 @@ private fun CompletingPhase(
                         ),
                     ) {
                         Text(
-                            "페이스 ${"%.1f".format(paceMin)} min/p",
+                            "페이스 ${DurationFormats.pace(paceMin)}",
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         )
@@ -389,7 +390,7 @@ private fun DonePhase(
         ) {
             StatCard(
                 label = "독서 시간",
-                value = formatElapsedShort(state.elapsedSeconds),
+                value = DurationFormats.hoursMinutes(state.elapsedSeconds),
                 modifier = Modifier.weight(1f),
             )
             StatCard(
@@ -526,14 +527,5 @@ private fun StatCard(
                 textAlign = TextAlign.Center,
             )
         }
-    }
-}
-
-private fun formatElapsedShort(seconds: Long): String {
-    val h = seconds / 3600
-    val m = (seconds % 3600) / 60
-    return when {
-        h > 0 -> "${h}시간 ${m}분"
-        else -> "${m}분"
     }
 }

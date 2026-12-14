@@ -1,5 +1,6 @@
 package com.gowoobro.snippet.core.network.api
 
+import com.gowoobro.snippet.core.AppConstants
 import com.gowoobro.snippet.core.model.ArchiveAddRequest
 import com.gowoobro.snippet.core.model.SnippetArchive
 import com.gowoobro.snippet.core.model.SnippetCardsResponse
@@ -13,10 +14,10 @@ import retrofit2.http.Query
 /** /snippets — cards는 비로그인 허용 (02-data-api.md §3.2) */
 interface SnippetApi {
 
-    /** 스와이프 카드 조회 (count 기본 10) */
+    /** 스와이프 카드 조회 */
     @GET("snippets/cards")
     suspend fun getCards(
-        @Query("count") count: Int = 10,
+        @Query("count") count: Int = AppConstants.SNIPPET_FETCH_COUNT,
         @Query("excludeIds") excludeIds: List<Long>? = null,
     ): SnippetCardsResponse
 

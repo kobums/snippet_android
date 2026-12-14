@@ -7,6 +7,7 @@ import com.gowoobro.snippet.core.data.AuthManager
 import com.gowoobro.snippet.core.data.AuthState
 import com.gowoobro.snippet.core.datastore.SettingsStore
 import com.gowoobro.snippet.core.di.AppContainer
+import com.gowoobro.snippet.core.di.viewModelFactoryOf
 import com.gowoobro.snippet.core.model.AppThemeMode
 import com.gowoobro.snippet.core.model.OcrEnginePreference
 import com.gowoobro.snippet.core.model.SuggestionAddRequest
@@ -151,14 +152,12 @@ class ProfileViewModel(
 
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    ProfileViewModel(
-                        authManager = container.authManager,
-                        settingsStore = container.settingsStore,
-                        suggestionApi = container.suggestionApi,
-                    ) as T
+            viewModelFactoryOf {
+                ProfileViewModel(
+                    authManager = container.authManager,
+                    settingsStore = container.settingsStore,
+                    suggestionApi = container.suggestionApi,
+                )
             }
     }
 }

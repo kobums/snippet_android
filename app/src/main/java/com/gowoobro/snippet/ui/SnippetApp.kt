@@ -21,10 +21,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -126,9 +126,71 @@ private fun AuthFlow() {
     }
 }
 
-/** 독서 타이머 화면 경로 패턴. totalPage는 책의 전체 페이지(모르면 0). */
-private const val READING_TIMER_ROUTE =
-    "readingTimer/{userBookId}/{bookTitle}/{startPage}?recover={recover}&totalPage={totalPage}"
+/**
+ * MainShell 안쪽 화면 경로. 탭 경로는 [SnippetTab.route].
+ * composable에 등록하는 패턴과 navigate에 넘기는 값을 한곳에 둬 철자가 어긋나지 않게 한다.
+ */
+private object Routes {
+    const val SUGGESTION = "suggestion"
+    const val SUGGESTION_DETAIL = "suggestionDetail"
+    const val ADD_SUGGESTION = "addSuggestion"
+    const val POPULAR_BOOKS = "popularBooks"
+    const val STATS_DETAIL = "statsDetail"
+    const val BOOK_DETAIL = "bookDetail"
+    const val SESSION_COMPLETE = "sessionComplete"
+
+    const val BOOK_SEARCH = "bookSearch/{bookType}?query={query}"
+    fun bookSearch(type: BookType, query: String) = "bookSearch/${type.name}?query=$query"
+
+    const val READING_CALENDAR = "readingCalendar/{year}/{month}"
+    fun readingCalendar(year: Int, month: Int) = "readingCalendar/$year/$month"
+
+    const val ADD_RECORD = "addRecord/{type}?bookId={bookId}"
+    fun addRecord(type: RecordType) = "addRecord/${type.name}"
+    fun addRecord(type: RecordType, bookId: Long) = "addRecord/${type.name}?bookId=$bookId"
+
+    /** 독서 타이머 화면 경로 패턴. totalPage는 책의 전체 페이지(모르면 0). */
+    const val READING_TIMER =
+        "readingTimer/{userBookId}/{bookTitle}/{startPage}?recover={recover}&totalPage={totalPage}"
+
+    // 제목의 '?', '/' 가 경로·쿼리로 해석되지 않게 인코딩한다.
+    fun readingTimer(userBookId: Long, bookTitle: String, startPage: Int, totalPage: Int) =
+        "readingTimer/$userBookId/${Uri.encode(bookTitle)}/$startPage?totalPage=$totalPage"
+    fun recoverReadingTimer(userBookId: Long, bookTitle: String, startPage: Int) =
+        "readingTimer/$userBookId/${Uri.encode(bookTitle)}/$startPage?recover=true"
+}
+
+/** 기록 추가 화면이 저장 뒤 이전 화면의 savedStateHandle에 올리는 새로고침 카운터 키 */
+private const val RECORD_ADDED_KEY = "recordAdded"
+
+/** 하단 탭 전환 — 탭마다 백스택·스크롤 상태를 저장하고 복원한다. */
+private fun NavController.navigateToTab(tab: SnippetTab) {
+    val startDestinationId = graph.findStartDestination().id
+    navigate(tab.route) {
+        popUpTo(startDestinationId) {
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+/** 책 상세 열기 — 책 객체는 경로에 싣지 않고 [NavHolder]로 넘긴다. */
+private fun NavController.navigateToBookDetail(book: UserBookDto) {
+    NavHolder.pendingBook = book
+    navigate(Routes.BOOK_DETAIL)
+}
+
+/**
+ * 자체 Scaffold(TopAppBar)가 상태바 인셋을 처리하는 하위 화면용 래퍼 —
+ * 상단 이중 여백을 피하고 하단(NavigationBar 높이)만 보정한다.
+ */
+@Composable
+private fun BottomInsetBox(innerPadding: PaddingValues, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
+        content()
+    }
+}
 
 /** 5탭 메인 셸 (로그인 상태) */
 @Composable
@@ -144,7 +206,7 @@ private fun MainShell() {
     LaunchedEffect(Unit) {
         if (ReadingTimerController.state.value !is TimerState.Idle) return@LaunchedEffect
         // 프로세스가 죽었다 타이머 화면으로 복원된 경우 그 화면이 스스로 이어 간다 — 안내를 겹쳐 띄우지 않는다
-        if (navController.currentDestination?.route == READING_TIMER_ROUTE) return@LaunchedEffect
+        if (navController.currentDestination?.route == Routes.READING_TIMER) return@LaunchedEffect
         val snap = context.appContainer.activeSessionStore.peek() ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
             message = "이전 독서 세션이 있습니다. 이어서 읽을까요?",
@@ -152,9 +214,8 @@ private fun MainShell() {
             duration = SnackbarDuration.Long,
         )
         if (result == SnackbarResult.ActionPerformed) {
-            val encodedTitle = Uri.encode(snap.bookTitle.ifBlank { "독서 중" })
             navController.navigate(
-                "readingTimer/${snap.userBookId}/$encodedTitle/${snap.startPage}?recover=true",
+                Routes.recoverReadingTimer(snap.userBookId, snap.bookTitle.ifBlank { "독서 중" }, snap.startPage),
             )
         }
     }
@@ -165,13 +226,7 @@ private fun MainShell() {
     LaunchedEffect(deepLinkRoute) {
         val tab = SnippetTab.fromRoute(deepLinkRoute)
         if (tab != null) {
-            navController.navigate(tab.route) {
-                popUpTo(navController.graph.findStartDestination().id) {
-                    saveState = true
-                }
-                launchSingleTop = true
-                restoreState = true
-            }
+            navController.navigateToTab(tab)
         }
         // 알 수 없는 라우트도 포함해, 소비 후 재발화 방지를 위해 초기화
         if (deepLinkRoute != null) {
@@ -184,22 +239,14 @@ private fun MainShell() {
         bottomBar = {
             // 독서 타이머와 완료 화면에서는 탭바를 숨긴다. 탭으로 빠져나가면 세션은 계속 도는데 화면이 탭 스택에
             // 묻히고, 다른 탭에서 같은 책이나 다른 책의 타이머를 또 열 수 있게 된다 (iOS는 전체 화면으로 띄운다).
-            val inReadingSession = currentRoute == READING_TIMER_ROUTE || currentRoute == "sessionComplete"
+            val inReadingSession = currentRoute == Routes.READING_TIMER || currentRoute == Routes.SESSION_COMPLETE
             if (!inReadingSession) {
                 NavigationBar {
                     SnippetTab.entries.forEach { tab ->
                         val selected = currentRoute == tab.route
                         NavigationBarItem(
                             selected = selected,
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { navController.navigateToTab(tab) },
                             icon = {
                                 Icon(
                                     imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
@@ -243,75 +290,62 @@ private fun MainShell() {
                             )
                             SnippetTab.Dashboard -> DashboardTabScreen(
                                 onNavigateToCalendar = { year, month ->
-                                    navController.navigate("readingCalendar/$year/$month")
+                                    navController.navigate(Routes.readingCalendar(year, month))
                                 },
-                                onNavigateToStats = { navController.navigate("statsDetail") },
+                                onNavigateToStats = { navController.navigate(Routes.STATS_DETAIL) },
                                 onNavigateToBookSearch = { query ->
-                                    navController.navigate("bookSearch/${BookType.WISH.name}?query=$query")
+                                    navController.navigate(Routes.bookSearch(BookType.WISH, query))
                                 },
-                                onNavigateToBookDetail = { book ->
-                                    NavHolder.pendingBook = book
-                                    navController.navigate("bookDetail")
-                                },
+                                onNavigateToBookDetail = navController::navigateToBookDetail,
                                 bottomOverlayPadding = innerPadding.calculateBottomPadding(),
                             )
                             SnippetTab.Records -> {
                                 // 기록 추가 화면 복귀 시 목록 새로고침: savedStateHandle 결과를 카운터로 사용
                                 val recordsRefresh by tabEntry.savedStateHandle
-                                    .getStateFlow("recordAdded", 0)
+                                    .getStateFlow(RECORD_ADDED_KEY, 0)
                                     .collectAsStateWithLifecycle()
                                 RecordsTabScreen(
                                     onNavigateToAddRecord = { type ->
-                                        navController.navigate("addRecord/${type.name}")
+                                        navController.navigate(Routes.addRecord(type))
                                     },
-                                    onNavigateToBookDetail = { book ->
-                                        NavHolder.pendingBook = book
-                                        navController.navigate("bookDetail")
-                                    },
+                                    onNavigateToBookDetail = navController::navigateToBookDetail,
                                     refreshSignal = recordsRefresh,
                                     bottomOverlayPadding = innerPadding.calculateBottomPadding(),
                                 )
                             }
                             SnippetTab.Library -> LibraryTabScreen(
-                                onNavigateToBookDetail = { book ->
-                                    NavHolder.pendingBook = book
-                                    navController.navigate("bookDetail")
-                                },
+                                onNavigateToBookDetail = navController::navigateToBookDetail,
                                 onNavigateToBookSearch = { type, query ->
-                                    navController.navigate("bookSearch/${type.name}?query=$query")
+                                    navController.navigate(Routes.bookSearch(type, query))
                                 },
                                 onNavigateToPopularBooks = {
-                                    navController.navigate("popularBooks")
+                                    navController.navigate(Routes.POPULAR_BOOKS)
                                 },
                                 bottomOverlayPadding = innerPadding.calculateBottomPadding(),
                             )
                             SnippetTab.Profile -> ProfileScreen(
-                                onNavigateToSuggestion = { navController.navigate("suggestion") },
+                                onNavigateToSuggestion = { navController.navigate(Routes.SUGGESTION) },
                             )
                         }
                     }
                 }
             }
-            composable("suggestion") {
-                // 화면 자체 Scaffold(TopAppBar)가 상태바 인셋을 처리하므로 상단 이중 여백 방지 —
-                // 하단(NavigationBar 높이)만 보정한다
-                Box(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
+            composable(Routes.SUGGESTION) {
+                BottomInsetBox(innerPadding) {
                     SuggestionScreen(
                         onBack = { navController.popBackStack() },
-                        onNavigateToAdd = { navController.navigate("addSuggestion") },
+                        onNavigateToAdd = { navController.navigate(Routes.ADD_SUGGESTION) },
                         onNavigateToDetail = { suggestion ->
                             NavHolder.pendingSuggestion = suggestion
-                            navController.navigate("suggestionDetail")
+                            navController.navigate(Routes.SUGGESTION_DETAIL)
                         },
                     )
                 }
             }
-            composable("suggestionDetail") {
+            composable(Routes.SUGGESTION_DETAIL) {
                 val suggestion = NavHolder.pendingSuggestion
                 if (suggestion != null) {
-                    // 화면 자체 Scaffold(TopAppBar)가 상태바 인셋을 처리하므로 상단 이중 여백 방지 —
-                    // 하단(NavigationBar 높이)만 보정한다
-                    Box(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
+                    BottomInsetBox(innerPadding) {
                         SuggestionDetailScreen(
                             suggestion = suggestion,
                             onBack = { navController.popBackStack() },
@@ -322,10 +356,8 @@ private fun MainShell() {
                     LaunchedEffect(Unit) { navController.popBackStack() }
                 }
             }
-            composable("addSuggestion") {
-                // 화면 자체 Scaffold(TopAppBar)가 상태바 인셋을 처리하므로 상단 이중 여백 방지 —
-                // 하단(NavigationBar 높이)만 보정한다
-                Box(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
+            composable(Routes.ADD_SUGGESTION) {
+                BottomInsetBox(innerPadding) {
                     AddSuggestionScreen(
                         onBack = { navController.popBackStack() },
                         onSuccess = { navController.popBackStack() },
@@ -333,7 +365,7 @@ private fun MainShell() {
                 }
             }
             composable(
-                route = "bookSearch/{bookType}?query={query}",
+                route = Routes.BOOK_SEARCH,
                 arguments = listOf(
                     navArgument("bookType") { defaultValue = BookType.HAVE.name },
                     navArgument("query") { defaultValue = "" },
@@ -343,9 +375,7 @@ private fun MainShell() {
                     ?.let { runCatching { BookType.valueOf(it) }.getOrNull() }
                     ?: BookType.HAVE
                 val query = entry.arguments?.getString("query").orEmpty()
-                // 화면 자체 Scaffold(TopAppBar)가 상태바 인셋을 처리하므로 상단 이중 여백 방지 —
-                // 하단(NavigationBar 높이)만 보정한다
-                Box(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
+                BottomInsetBox(innerPadding) {
                     BookSearchScreen(
                         initialBookType = bookType,
                         initialQuery = query,
@@ -354,17 +384,15 @@ private fun MainShell() {
                     )
                 }
             }
-            composable("popularBooks") {
-                // 화면 자체 Scaffold(TopAppBar)가 상태바 인셋을 처리하므로 상단 이중 여백 방지 —
-                // 하단(NavigationBar 높이)만 보정한다
-                Box(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
+            composable(Routes.POPULAR_BOOKS) {
+                BottomInsetBox(innerPadding) {
                     PopularBooksScreen(
                         onBack = { navController.popBackStack() },
                     )
                 }
             }
             composable(
-                route = "readingCalendar/{year}/{month}",
+                route = Routes.READING_CALENDAR,
                 arguments = listOf(
                     navArgument("year") { type = NavType.IntType },
                     navArgument("month") { type = NavType.IntType },
@@ -372,21 +400,16 @@ private fun MainShell() {
             ) { entry ->
                 val year = entry.arguments?.getInt("year") ?: LocalDate.now().year
                 val month = entry.arguments?.getInt("month") ?: LocalDate.now().monthValue
-                // 화면 자체 Scaffold(TopAppBar)가 상태바 인셋을 처리하므로 상단 이중 여백 방지 —
-                // 하단(NavigationBar 높이)만 보정한다
-                Box(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
+                BottomInsetBox(innerPadding) {
                     ReadingCalendarScreen(
                         initialYear = year,
                         initialMonth = month,
                         onBack = { navController.popBackStack() },
-                        onNavigateToBookDetail = { book ->
-                            NavHolder.pendingBook = book
-                            navController.navigate("bookDetail")
-                        },
+                        onNavigateToBookDetail = navController::navigateToBookDetail,
                     )
                 }
             }
-            composable("statsDetail") {
+            composable(Routes.STATS_DETAIL) {
                 // 통계 상세도 엣지-투-엣지 (플로팅 바가 상태바 인셋을 직접 처리)
                 Box(Modifier.fillMaxSize()) {
                     StatsDetailScreen(
@@ -395,28 +418,23 @@ private fun MainShell() {
                     )
                 }
             }
-            composable("bookDetail") { detailEntry ->
+            composable(Routes.BOOK_DETAIL) { detailEntry ->
                 val book = NavHolder.pendingBook
                 if (book != null) {
                     // 기록 추가 화면 복귀 시 책별 기록 새로고침: savedStateHandle 결과를 카운터로 사용
                     val detailRefresh by detailEntry.savedStateHandle
-                        .getStateFlow("recordAdded", 0)
+                        .getStateFlow(RECORD_ADDED_KEY, 0)
                         .collectAsStateWithLifecycle()
-                    // 화면 자체 Scaffold(TopAppBar)가 상태바 인셋을 처리하므로 상단 이중 여백 방지 —
-                // 하단(NavigationBar 높이)만 보정한다
-                Box(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
+                    BottomInsetBox(innerPadding) {
                         BookDetailScreen(
                             userBook = book,
                             onBack = { navController.popBackStack() },
                             onBookDeleted = { navController.popBackStack() },
                             onNavigateToTimer = { userBookId, bookTitle, startPage, totalPage ->
-                                // 제목의 '?', '/' 가 경로·쿼리로 해석되지 않게 인코딩한다 (복구 경로와 같은 방식)
-                                navController.navigate(
-                                    "readingTimer/$userBookId/${Uri.encode(bookTitle)}/$startPage?totalPage=$totalPage",
-                                )
+                                navController.navigate(Routes.readingTimer(userBookId, bookTitle, startPage, totalPage))
                             },
                             onNavigateToAddRecord = { type, bookId ->
-                                navController.navigate("addRecord/${type.name}?bookId=$bookId")
+                                navController.navigate(Routes.addRecord(type, bookId))
                             },
                             refreshSignal = detailRefresh,
                         )
@@ -427,7 +445,7 @@ private fun MainShell() {
                 }
             }
             composable(
-                route = "addRecord/{type}?bookId={bookId}",
+                route = Routes.ADD_RECORD,
                 arguments = listOf(
                     navArgument("type") { defaultValue = RecordType.SNIPPET.name },
                     navArgument("bookId") { defaultValue = "" },
@@ -449,13 +467,11 @@ private fun MainShell() {
                 // 저장 완료 후 이전 화면(기록 탭/책 상세)에 새로고침 신호 전달
                 val notifySaved: () -> Unit = {
                     navController.previousBackStackEntry?.savedStateHandle?.let { handle ->
-                        handle["recordAdded"] = (handle.get<Int>("recordAdded") ?: 0) + 1
+                        handle[RECORD_ADDED_KEY] = (handle.get<Int>(RECORD_ADDED_KEY) ?: 0) + 1
                     }
                 }
 
-                // 화면 자체 Scaffold(TopAppBar)가 상태바 인셋을 처리하므로 상단 이중 여백 방지 —
-                // 하단(NavigationBar 높이)만 보정한다
-                Box(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
+                BottomInsetBox(innerPadding) {
                     AddRecordScreen(
                         books = books,
                         initialType = type,
@@ -467,7 +483,7 @@ private fun MainShell() {
                 }
             }
             composable(
-                route = READING_TIMER_ROUTE,
+                route = Routes.READING_TIMER,
                 arguments = listOf(
                     navArgument("recover") { defaultValue = "false" },
                     // 책의 전체 페이지 — 복구 경로는 값을 모르므로 0 (스냅샷에 저장된 값을 쓴다)
@@ -488,9 +504,9 @@ private fun MainShell() {
                         recover = recover,
                         totalPage = totalPage,
                         onFinish = {
-                            navController.navigate("sessionComplete") {
+                            navController.navigate(Routes.SESSION_COMPLETE) {
                                 // 값을 채운 경로 대신 경로 패턴으로 지운다 — 제목 인코딩이나 인자 순서에 기대지 않는다.
-                                popUpTo(READING_TIMER_ROUTE) {
+                                popUpTo(Routes.READING_TIMER) {
                                     inclusive = true
                                 }
                             }
@@ -499,17 +515,15 @@ private fun MainShell() {
                     )
                 }
             }
-            composable("sessionComplete") {
-                // 화면 자체 Scaffold(TopAppBar)가 상태바 인셋을 처리하므로 상단 이중 여백 방지 —
-                // 하단(NavigationBar 높이)만 보정한다
-                Box(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
+            composable(Routes.SESSION_COMPLETE) {
+                BottomInsetBox(innerPadding) {
                     SessionCompleteScreen(
                         onDone = {
                             // 보통은 책 상세에서 시작했으므로 거기로 돌아간다.
                             // "이어 읽기"로 복구한 세션은 백스택에 책 상세가 없다 — 그때는 이 화면만 닫는다.
                             // 이미 닫힌 뒤에 한 번 더 불려도 아래 화면까지 닫지 않게, 완료 화면이 맨 위일 때만 닫는다.
-                            if (navController.currentDestination?.route == "sessionComplete" &&
-                                !navController.popBackStack("bookDetail", inclusive = false)
+                            if (navController.currentDestination?.route == Routes.SESSION_COMPLETE &&
+                                !navController.popBackStack(Routes.BOOK_DETAIL, inclusive = false)
                             ) {
                                 navController.popBackStack()
                             }
@@ -518,15 +532,5 @@ private fun MainShell() {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun PlaceholderScreen(label: String) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label)
     }
 }

@@ -5,17 +5,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.gowoobro.snippet.core.di.AppContainer
+import com.gowoobro.snippet.core.di.viewModelFactoryOf
 import com.gowoobro.snippet.core.model.ReadingSessionAddRequest
 import com.gowoobro.snippet.core.network.AppResult
 import com.gowoobro.snippet.core.network.safeApiCall
+import com.gowoobro.snippet.core.util.DateFormats
 import com.gowoobro.snippet.reading.ReadingTimerController
 import com.gowoobro.snippet.reading.TimerState
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 /**
  * 독서 타이머 ViewModel.
@@ -78,7 +78,7 @@ class ReadingTimerViewModel(
                 durationSeconds = s.elapsedSeconds.toInt(),
                 startPage = s.startPage,
                 endPage = endPage,
-                sessionDate = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE),
+                sessionDate = DateFormats.todayString(),
             )
             // POST 응답은 bare Long(id) → 별도 재조회 불필요 (완료 화면에서 summary만 표시)
             when (val result = safeApiCall { container.readingSessionApi.add(request) }) {
@@ -112,10 +112,6 @@ class ReadingTimerViewModel(
 
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    ReadingTimerViewModel(container) as T
-            }
+            viewModelFactoryOf { ReadingTimerViewModel(container) }
     }
 }

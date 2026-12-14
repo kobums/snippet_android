@@ -73,9 +73,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.gowoobro.snippet.core.di.appContainer
+import com.gowoobro.snippet.core.model.BookRecommendDto
 import com.gowoobro.snippet.core.model.BookStatus
 import com.gowoobro.snippet.core.model.CategoryStatsDto
+import com.gowoobro.snippet.core.model.ReadingGoalDto
+import com.gowoobro.snippet.core.model.ReadingSessionDto
 import com.gowoobro.snippet.core.model.UserBookDto
+import com.gowoobro.snippet.core.util.DurationFormats
 import com.gowoobro.snippet.ui.components.EmptyState
 import com.gowoobro.snippet.ui.components.FloatingCapsuleButton
 import com.gowoobro.snippet.ui.components.FloatingSubTabBar
@@ -228,7 +232,7 @@ private fun DashboardStatsTab(
     onRetryDailyPages: () -> Unit,
     onNavigateToCalendar: () -> Unit,
     onNavigateToStats: () -> Unit,
-    onRecommendationClick: (com.gowoobro.snippet.core.model.BookRecommendDto) -> Unit = {},
+    onRecommendationClick: (BookRecommendDto) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var showGoalDialog by remember { mutableStateOf(false) }
@@ -571,7 +575,7 @@ private fun DashboardLibraryTab(
 
 @Composable
 private fun ReadingGoalCard(
-    goal: com.gowoobro.snippet.core.model.ReadingGoalDto,
+    goal: ReadingGoalDto,
     onEditClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -747,8 +751,8 @@ private fun StreakCard(
 /** 추천 도서 가로 스크롤 — 표지 + 제목 + 저자. 탭하면 검색 화면으로. */
 @Composable
 private fun RecommendationRow(
-    books: List<com.gowoobro.snippet.core.model.BookRecommendDto>,
-    onBookClick: (com.gowoobro.snippet.core.model.BookRecommendDto) -> Unit,
+    books: List<BookRecommendDto>,
+    onBookClick: (BookRecommendDto) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     androidx.compose.foundation.lazy.LazyRow(
@@ -967,12 +971,10 @@ private fun MiniCalendarGrid(
 
 @Composable
 private fun RecentSessionRow(
-    session: com.gowoobro.snippet.core.model.ReadingSessionDto,
+    session: ReadingSessionDto,
     modifier: Modifier = Modifier,
 ) {
-    val hours = session.durationSeconds / 3600
-    val minutes = (session.durationSeconds % 3600) / 60
-    val durationText = if (hours > 0) "${hours}시간 ${minutes}분" else "${minutes}분"
+    val durationText = DurationFormats.hoursMinutes(session.durationSeconds.toLong())
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -1119,13 +1121,7 @@ private fun LibraryBookRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            val statusLabel = when (book.status) {
-                BookStatus.WAITING -> "대기중"
-                BookStatus.READING -> "읽는중"
-                BookStatus.COMPLETED -> "완독"
-                BookStatus.DROPPED -> "중단"
-                BookStatus.NONE -> ""
-            }
+            val statusLabel = book.status.label
             if (statusLabel.isNotBlank()) {
                 Text(
                     text = statusLabel,

@@ -4,11 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.gowoobro.snippet.core.di.AppContainer
+import com.gowoobro.snippet.core.di.viewModelFactoryOf
 import com.gowoobro.snippet.core.model.ReadingSessionDto
 import com.gowoobro.snippet.core.model.RecordAddRequest
 import com.gowoobro.snippet.core.model.RecordDto
 import com.gowoobro.snippet.core.model.RecordType
 import com.gowoobro.snippet.core.model.RecordUpdateRequest
+import com.gowoobro.snippet.core.network.AppResult
 import com.gowoobro.snippet.core.network.getOrDefault
 import com.gowoobro.snippet.core.network.safeApiCall
 import kotlinx.coroutines.Job
@@ -37,18 +39,6 @@ data class RecordsUiState(
     val isSaving: Boolean = false,
     val saveError: String? = null,
 )
-
-/** 기록 탭 타입 필터 */
-enum class RecordFilter(val label: String, val type: RecordType?) {
-    ALL("전체", null),
-    SNIPPET("스니펫", RecordType.SNIPPET),
-    DIARY("독서일기", RecordType.DIARY),
-    REVIEW("리뷰", RecordType.REVIEW),
-}
-
-/** 선택 필터를 적용한 기록 목록 */
-val RecordsUiState.filteredRecords: List<RecordDto>
-    get() = records  // 필터링은 VM에서 type 파라미터로 처리
 
 /** 책 제목별 그룹핑 */
 fun List<RecordDto>.groupByBook(): Map<String, List<RecordDto>> =
@@ -120,7 +110,7 @@ class RecordsViewModel(private val container: AppContainer) : ViewModel() {
                     isLoading = false,
                     loadedType = type,
                     records = result.getOrDefault(state.records),
-                    errorMessage = if (result is com.gowoobro.snippet.core.network.AppResult.Failure)
+                    errorMessage = if (result is AppResult.Failure)
                         result.error.message else null,
                 )
             }
@@ -169,13 +159,13 @@ class RecordsViewModel(private val container: AppContainer) : ViewModel() {
                 )
             }
             when (addResult) {
-                is com.gowoobro.snippet.core.network.AppResult.Success -> {
+                is AppResult.Success -> {
                     // POST는 bare Long → 재조회
                     loadMonthlyRecords()
                     _uiState.update { it.copy(isSaving = false) }
                     onSuccess()
                 }
-                is com.gowoobro.snippet.core.network.AppResult.Failure -> {
+                is AppResult.Failure -> {
                     _uiState.update { it.copy(isSaving = false, saveError = addResult.error.message) }
                     onError(addResult.error.message)
                 }
@@ -210,12 +200,12 @@ class RecordsViewModel(private val container: AppContainer) : ViewModel() {
                 )
             }
             when (result) {
-                is com.gowoobro.snippet.core.network.AppResult.Success -> {
+                is AppResult.Success -> {
                     loadMonthlyRecords()
                     _uiState.update { it.copy(isSaving = false) }
                     onSuccess()
                 }
-                is com.gowoobro.snippet.core.network.AppResult.Failure -> {
+                is AppResult.Failure -> {
                     _uiState.update { it.copy(isSaving = false, saveError = result.error.message) }
                     onError(result.error.message)
                 }
@@ -233,11 +223,11 @@ class RecordsViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val result = safeApiCall { container.recordApi.delete(id) }
             when (result) {
-                is com.gowoobro.snippet.core.network.AppResult.Success -> {
+                is AppResult.Success -> {
                     loadMonthlyRecords()
                     onSuccess()
                 }
-                is com.gowoobro.snippet.core.network.AppResult.Failure -> {
+                is AppResult.Failure -> {
                     onError(result.error.message)
                 }
             }
@@ -250,10 +240,6 @@ class RecordsViewModel(private val container: AppContainer) : ViewModel() {
 
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    RecordsViewModel(container) as T
-            }
+            viewModelFactoryOf { RecordsViewModel(container) }
     }
 }

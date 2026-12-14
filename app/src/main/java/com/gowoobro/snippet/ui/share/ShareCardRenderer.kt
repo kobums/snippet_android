@@ -9,9 +9,6 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.net.Uri
-import androidx.core.content.FileProvider
-import java.io.File
-import java.io.FileOutputStream
 
 /**
  * SNS 공유 카드 이미지(Bitmap) 생성기.
@@ -24,11 +21,10 @@ import java.io.FileOutputStream
  */
 object ShareCardRenderer {
 
-    private const val WIDTH = 1080
-    private const val HEIGHT = 1350
+    private const val WIDTH = ShareImageFiles.CARD_WIDTH
+    private const val HEIGHT = ShareImageFiles.CARD_HEIGHT
     private const val CORNER_RADIUS = 36f
     private const val PADDING_H = 80f
-    private const val PROVIDER_AUTHORITY_SUFFIX = ".fileprovider"
 
     /**
      * 세션 완료 공유 카드 생성.
@@ -56,7 +52,7 @@ object ShareCardRenderer {
         drawSessionContent(canvas, bookTitle, elapsedSeconds, pagesRead, paceMinPerPage)
         drawBottomBranding(canvas)
 
-        return saveBitmapAndGetUri(context, bitmap)
+        return ShareImageFiles.savePng(context, bitmap, "share_${System.currentTimeMillis()}.png")
     }
 
     /**
@@ -83,7 +79,7 @@ object ShareCardRenderer {
         drawSnippetContent(canvas, quoteText, bookTitle, bookAuthor)
         drawBottomBranding(canvas)
 
-        return saveBitmapAndGetUri(context, bitmap)
+        return ShareImageFiles.savePng(context, bitmap, "share_${System.currentTimeMillis()}.png")
     }
 
     // ──────────────────────────────────────────────────────────────────────
@@ -336,16 +332,5 @@ object ShareCardRenderer {
             lines.add(current.toString())
         }
         return lines
-    }
-
-    /** Bitmap → cacheDir/share_images/share_{ts}.png 저장 후 FileProvider Uri 반환 */
-    private fun saveBitmapAndGetUri(context: Context, bitmap: Bitmap): Uri {
-        val dir = File(context.cacheDir, "share_images").also { it.mkdirs() }
-        val file = File(dir, "share_${System.currentTimeMillis()}.png")
-        FileOutputStream(file).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
-        val authority = "${context.packageName}$PROVIDER_AUTHORITY_SUFFIX"
-        return FileProvider.getUriForFile(context, authority, file)
     }
 }

@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import com.gowoobro.snippet.MainActivity
 import com.gowoobro.snippet.core.datastore.ActiveSessionStore
 import com.gowoobro.snippet.core.di.appContainer
+import com.gowoobro.snippet.core.util.DurationFormats
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -294,7 +295,7 @@ object ReadingTimerController {
         if (paused) {
             builder.setUsesChronometer(false)
                 .setShowWhen(false)
-                .setContentText(formatElapsed(elapsed) + " (일시정지)")
+                .setContentText(DurationFormats.clock(elapsed) + " (일시정지)")
         } else {
             // 시스템이 초를 굴려주므로 앱이 1초마다 깨어날 필요가 없다.
             // 기준 시각을 "현재 - 경과"로 두면 크로노미터가 누적 경과부터 이어서 센다.
@@ -317,14 +318,6 @@ object ReadingTimerController {
     // ─── 유틸 ────────────────────────────────────────────────────
 
     private fun nowSec(): Long = System.currentTimeMillis() / 1000L
-}
-
-/** 초를 HH:MM:SS로 포맷 */
-internal fun formatElapsed(seconds: Long): String {
-    val h = seconds / 3600
-    val m = (seconds % 3600) / 60
-    val s = seconds % 60
-    return "%02d:%02d:%02d".format(h, m, s)
 }
 
 /** 타이머 상태 머신 */

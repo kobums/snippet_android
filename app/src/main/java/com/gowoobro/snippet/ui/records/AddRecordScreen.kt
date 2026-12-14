@@ -53,12 +53,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gowoobro.snippet.core.di.appContainer
 import com.gowoobro.snippet.core.model.RecordType
 import com.gowoobro.snippet.core.model.UserBookDto
+import com.gowoobro.snippet.core.util.AppFileProvider
 import com.gowoobro.snippet.ui.components.BookHeader
 import com.gowoobro.snippet.ui.components.RatingStars
 import com.gowoobro.snippet.ui.ocr.OcrResultScreen
@@ -149,14 +149,6 @@ fun AddRecordScreen(
         }
     }
 
-    val typeLabelOf: (RecordType) -> String = { type ->
-        when (type) {
-            RecordType.SNIPPET -> "스니펫"
-            RecordType.DIARY -> "독서일기"
-            RecordType.REVIEW -> "리뷰"
-        }
-    }
-
     // OCR 결과 화면이 활성화된 경우: OcrResultScreen을 표시
     val currentOcrUri = ocrImageUri
     if (currentOcrUri != null) {
@@ -212,7 +204,7 @@ fun AddRecordScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("${typeLabelOf(selectedType)} 추가") },
+                title = { Text("${selectedType.label} 추가") },
                 actions = {
                     if (state.isSaving) {
                         CircularProgressIndicator(modifier = Modifier.padding(end = 12.dp))
@@ -272,7 +264,7 @@ fun AddRecordScreen(
                     title = book.title,
                     author = book.author,
                     coverUrl = book.coverUrl,
-                    badge = typeLabelOf(selectedType),
+                    badge = selectedType.label,
                 )
             } ?: run {
                 if (books.isNotEmpty()) {
@@ -330,7 +322,7 @@ fun AddRecordScreen(
                     FilterChip(
                         selected = selectedType == type,
                         onClick = { selectedType = type },
-                        label = { Text(typeLabelOf(type)) },
+                        label = { Text(type.label) },
                     )
                 }
             }
@@ -431,11 +423,7 @@ fun AddRecordScreen(
  * FileProvider를 통해 카메라 앱에 안전하게 공유 가능한 Uri 반환.
  */
 private fun createCameraImageUri(context: Context): Uri {
-    val dir = File(context.cacheDir, "ocr_images").also { it.mkdirs() }
+    val dir = AppFileProvider.cacheDir(context, AppFileProvider.OCR_IMAGES_DIR)
     val file = File.createTempFile("ocr_", ".jpg", dir)
-    return FileProvider.getUriForFile(
-        context,
-        "${context.packageName}.fileprovider",
-        file,
-    )
+    return AppFileProvider.uriFor(context, file)
 }

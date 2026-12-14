@@ -9,13 +9,10 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
-import androidx.core.content.FileProvider
 import coil.ImageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.gowoobro.snippet.core.model.UserBookDto
-import java.io.File
-import java.io.FileOutputStream
 import java.time.LocalDate
 
 /**
@@ -30,9 +27,8 @@ import java.time.LocalDate
  */
 object CalendarShareRenderer {
 
-    private const val WIDTH = 1080
-    private const val HEIGHT = 1350
-    private const val PROVIDER_AUTHORITY_SUFFIX = ".fileprovider"
+    private const val WIDTH = ShareImageFiles.CARD_WIDTH
+    private const val HEIGHT = ShareImageFiles.CARD_HEIGHT
 
     /**
      * 캘린더를 렌더링해 PNG로 저장 후 FileProvider Uri 반환.
@@ -53,7 +49,7 @@ object CalendarShareRenderer {
         // 2) Canvas 렌더링
         val bitmap = render(year, month, completedBooks, covers, isDark, showStats)
         // 3) 저장 + Uri
-        return saveBitmapAndGetUri(context, bitmap)
+        return ShareImageFiles.savePng(context, bitmap, "calendar_${System.currentTimeMillis()}.png")
     }
 
     /** coverUrl → Bitmap. 실패/빈 URL은 맵에서 제외. */
@@ -391,16 +387,5 @@ object CalendarShareRenderer {
         } catch (_: Exception) {
             -1
         }
-    }
-
-    /** Bitmap → cacheDir/share_images/calendar_{ts}.png 저장 후 FileProvider Uri 반환. */
-    private fun saveBitmapAndGetUri(context: Context, bitmap: Bitmap): Uri {
-        val dir = File(context.cacheDir, "share_images").also { it.mkdirs() }
-        val file = File(dir, "calendar_${System.currentTimeMillis()}.png")
-        FileOutputStream(file).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
-        val authority = "${context.packageName}$PROVIDER_AUTHORITY_SUFFIX"
-        return FileProvider.getUriForFile(context, authority, file)
     }
 }

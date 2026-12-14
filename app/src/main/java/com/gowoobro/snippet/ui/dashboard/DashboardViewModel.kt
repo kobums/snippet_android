@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.gowoobro.snippet.core.di.AppContainer
+import com.gowoobro.snippet.core.di.viewModelFactoryOf
 import com.gowoobro.snippet.core.model.BookRecommendDto
 import com.gowoobro.snippet.core.model.CategoryStatsDto
 import com.gowoobro.snippet.core.model.DailyPagesDto
@@ -398,10 +399,6 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         private const val LIBRARY_PAGE_SIZE = 20
 
         fun factory(container: AppContainer): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    DashboardViewModel(container) as T
-            }
+            viewModelFactoryOf { DashboardViewModel(container) }
     }
 }

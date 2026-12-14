@@ -3,12 +3,15 @@ package com.gowoobro.snippet.core.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** 기록 타입. 알 수 없는 값은 SNIPPET 폴백 (Json coerceInputValues + 기본값). */
+/**
+ * 기록 타입. 알 수 없는 값은 SNIPPET 폴백 (Json coerceInputValues + 기본값).
+ * [label]은 화면·공유 카드 표시용 (직렬화에는 쓰지 않는다).
+ */
 @Serializable
-enum class RecordType(val wire: String) {
-    @SerialName("snippet") SNIPPET("snippet"),
-    @SerialName("diary") DIARY("diary"),
-    @SerialName("review") REVIEW("review"),
+enum class RecordType(val wire: String, val label: String) {
+    @SerialName("snippet") SNIPPET("snippet", "스니펫"),
+    @SerialName("diary") DIARY("diary", "독서일기"),
+    @SerialName("review") REVIEW("review", "리뷰"),
 }
 
 /** GET/PATCH /records 응답 공통 DTO. bookAuthor/bookCoverUrl은 구 데이터 호환 "" 폴백. */

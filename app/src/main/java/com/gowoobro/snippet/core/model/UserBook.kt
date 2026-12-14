@@ -15,14 +15,17 @@ enum class BookType(val wire: String) {
     @SerialName("return") RETURN("return"),
 }
 
-/** 독서 상태. `none`은 wish 전용. */
+/**
+ * 독서 상태. `none`은 wish 전용.
+ * [label]은 배지·칩 표시용 (직렬화에는 쓰지 않는다). NONE은 표시하지 않으므로 빈 문자열.
+ */
 @Serializable
-enum class BookStatus(val wire: String) {
-    @SerialName("none") NONE("none"),
-    @SerialName("waiting") WAITING("waiting"),
-    @SerialName("reading") READING("reading"),
-    @SerialName("completed") COMPLETED("completed"),
-    @SerialName("dropped") DROPPED("dropped"),
+enum class BookStatus(val wire: String, val label: String) {
+    @SerialName("none") NONE("none", ""),
+    @SerialName("waiting") WAITING("waiting", "대기중"),
+    @SerialName("reading") READING("reading", "읽는중"),
+    @SerialName("completed") COMPLETED("completed", "완독"),
+    @SerialName("dropped") DROPPED("dropped", "중단"),
 }
 
 /** GET/PATCH /userbooks 응답 공통 DTO */

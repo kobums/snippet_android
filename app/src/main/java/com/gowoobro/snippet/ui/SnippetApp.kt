@@ -140,7 +140,7 @@ private object Routes {
     const val SESSION_COMPLETE = "sessionComplete"
 
     const val BOOK_SEARCH = "bookSearch/{bookType}?query={query}"
-    fun bookSearch(type: BookType, query: String) = "bookSearch/${type.name}?query=$query"
+    fun bookSearch(type: BookType, query: String) = "bookSearch/${type.name}?query=${Uri.encode(query)}"
 
     const val READING_CALENDAR = "readingCalendar/{year}/{month}"
     fun readingCalendar(year: Int, month: Int) = "readingCalendar/$year/$month"
@@ -368,7 +368,12 @@ private fun MainShell() {
                 route = Routes.BOOK_SEARCH,
                 arguments = listOf(
                     navArgument("bookType") { defaultValue = BookType.HAVE.name },
-                    navArgument("query") { defaultValue = "" },
+                    // 검색어가 정확히 "null" 이면 Navigation 이 null 로 바꾸므로 null 을 허용해야 앱이 죽지 않는다.
+                    navArgument("query") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
                 ),
             ) { entry ->
                 val bookType = entry.arguments?.getString("bookType")

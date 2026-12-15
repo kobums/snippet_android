@@ -368,7 +368,12 @@ private fun MainShell() {
                 route = Routes.BOOK_SEARCH,
                 arguments = listOf(
                     navArgument("bookType") { defaultValue = BookType.HAVE.name },
-                    navArgument("query") { defaultValue = "" },
+                    // 검색어가 정확히 "null" 이면 Navigation 이 null 로 바꾸므로 null 을 허용해야 앱이 죽지 않는다.
+                    navArgument("query") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
                 ),
             ) { entry ->
                 val bookType = entry.arguments?.getString("bookType")

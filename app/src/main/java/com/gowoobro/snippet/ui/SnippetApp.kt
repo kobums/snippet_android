@@ -140,7 +140,7 @@ private object Routes {
     const val SESSION_COMPLETE = "sessionComplete"
 
     const val BOOK_SEARCH = "bookSearch/{bookType}?query={query}"
-    fun bookSearch(type: BookType, query: String) = "bookSearch/${type.name}?query=$query"
+    fun bookSearch(type: BookType, query: String) = "bookSearch/${type.name}?query=${Uri.encode(query)}"
 
     const val READING_CALENDAR = "readingCalendar/{year}/{month}"
     fun readingCalendar(year: Int, month: Int) = "readingCalendar/$year/$month"

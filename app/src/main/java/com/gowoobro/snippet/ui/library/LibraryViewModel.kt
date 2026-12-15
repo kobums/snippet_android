@@ -87,6 +87,9 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
 
     private val isoFormatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
 
+    /** 오늘 0시를 서버 날짜·시각 형식으로. LocalDate 에는 시각이 없어 바로 format 하면 예외가 난다. */
+    private fun todayStartIso(): String = LocalDate.now().atStartOfDay().format(isoFormatter)
+
     init {
         loadLibrary()
         // 다른 화면(상세/서재 탭)에서 바뀐 책을 이 ViewModel의 목록에도 반영
@@ -174,9 +177,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
         onError: (String) -> Unit,
     ) {
         viewModelScope.launch {
-            val now = LocalDate.now().format(isoFormatter).let {
-                LocalDate.now().atStartOfDay().format(isoFormatter)
-            }
+            val now = todayStartIso()
             val request = LibraryAddRequest(
                 title = bookSearch.title,
                 author = bookSearch.author,
@@ -211,7 +212,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
         onError: (String) -> Unit,
     ) {
         viewModelScope.launch {
-            val now = LocalDate.now().atStartOfDay().format(isoFormatter)
+            val now = todayStartIso()
             val request = LibraryAddRequest(
                 title = book.title,
                 author = book.author,

@@ -85,7 +85,6 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
 
     private var searchJob: Job? = null
 
-
     init {
         loadLibrary()
         // 다른 화면(상세/서재 탭)에서 바뀐 책을 이 ViewModel의 목록에도 반영

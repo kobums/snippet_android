@@ -28,6 +28,13 @@ object DateFormats {
             runCatching { LocalDate.parse(it) }.getOrNull()
         }
 
+    /**
+     * 서버 전송용 오늘 0시 문자열 (`2026-06-11T00:00:00`).
+     * `LocalDate` 에는 시각이 없어 바로 `serverDateTime` 으로 format 하면 예외가 나므로 0시로 바꾼 뒤 format 한다.
+     * `toString()` 은 초를 빼고 `T00:00` 을 내므로 쓰지 않는다.
+     */
+    fun todayStartDateTimeString(): String = LocalDate.now().atStartOfDay().format(serverDateTime)
+
     /** 서버 전송용 현재 시각 문자열 (ISO-8601 LocalDateTime) */
     fun nowDateTimeString(): String = LocalDateTime.now().format(serverDateTime)
 

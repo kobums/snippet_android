@@ -85,10 +85,6 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
 
     private var searchJob: Job? = null
 
-    private val isoFormatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
-
-    /** 오늘 0시를 서버 날짜·시각 형식으로. LocalDate 에는 시각이 없어 바로 format 하면 예외가 난다. */
-    private fun todayStartIso(): String = LocalDate.now().atStartOfDay().format(isoFormatter)
 
     init {
         loadLibrary()
@@ -177,7 +173,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
         onError: (String) -> Unit,
     ) {
         viewModelScope.launch {
-            val now = todayStartIso()
+            val todayStart = DateFormats.todayStartDateTimeString()
             val request = LibraryAddRequest(
                 title = bookSearch.title,
                 author = bookSearch.author,
@@ -189,9 +185,9 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
                 type = type,
                 status = status,
                 readPage = 0,
-                startDate = now,
-                endDate = now,
-                createDate = now,
+                startDate = todayStart,
+                endDate = todayStart,
+                createDate = todayStart,
             )
             when (val result = safeApiCall { container.userBookApi.add(request) }) {
                 is AppResult.Success -> {
@@ -212,7 +208,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
         onError: (String) -> Unit,
     ) {
         viewModelScope.launch {
-            val now = todayStartIso()
+            val todayStart = DateFormats.todayStartDateTimeString()
             val request = LibraryAddRequest(
                 title = book.title,
                 author = book.author,
@@ -224,9 +220,9 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
                 type = type,
                 status = status,
                 readPage = 0,
-                startDate = now,
-                endDate = now,
-                createDate = now,
+                startDate = todayStart,
+                endDate = todayStart,
+                createDate = todayStart,
             )
             when (val result = safeApiCall { container.userBookApi.add(request) }) {
                 is AppResult.Success -> {
